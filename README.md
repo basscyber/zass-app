@@ -1,5 +1,10 @@
 # ZASS!
 
+> **Qué hace:** Marketplace full-stack que conecta prestadores de servicios con personas que buscan servicios en Chile.
+> **Arranque rápido:** completa una vez los requisitos locales de `CONTRIBUIR.md` (PostgreSQL y secretos); después ejecuta `ver-zass.bat`.
+> **Qué demuestra:** API .NET, frontend React/TypeScript, PostgreSQL/PostGIS, pruebas y despliegue documentado en zass.cl.
+
+
 > Conecta con un toque
 
 Plataforma web comunitaria que conecta a quien **ofrece** un servicio —abogado, corredor de

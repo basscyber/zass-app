@@ -11,8 +11,8 @@ namespace Zass.Integracion.Pruebas;
 
 /// <summary>
 /// T69 por HTTP y contra la base real: las fotos de trabajos (API-77, 77-listar, 77-ordenar,
-/// 77-quitar). Cada prueba mira lo que se vería si la regla se rompiera: que el Esencial NO puede
-/// subir, que la foto 13 del Profesional NO entra, que una foto ajena NO se borra, que el archivo
+/// 77-quitar). Cada prueba mira lo que se vería si la regla se rompiera: que sin plan NO entra la
+/// cuarta, que la foto 13 del Profesional NO entra, que una foto ajena NO se borra, que el archivo
 /// se va del disco y que la foto servida no trae los metadatos.
 /// </summary>
 public partial class ApiPruebas
@@ -68,16 +68,34 @@ public partial class ApiPruebas
         return await _cliente.SendAsync(peticion);
     }
 
-    [Fact]
-    public async Task El_plan_Esencial_no_puede_subir_fotos_de_trabajos()
+    /// <summary>
+    /// 3 fotos gratis para todos (30-dic-2026): sin plan, y tambien con el Esencial, que trae 0.
+    /// La cuarta se rechaza, y las tres se ven en la ficha publica de quien no paga.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("mensual")]
+    public async Task Sin_plan_de_fotos_se_suben_3_y_la_cuarta_se_rechaza(string? plan)
     {
-        await UnPrestadorConPlanAsync("mensual");
+        var perfilId = await UnPrestadorConPlanAsync(plan);
+        for (var i = 0; i < 3; i++) await SubirFotoDeTrabajoAsync(UnaImagen(120, 80));
 
-        var r = await SubirAsync("/api/mi/fotos-trabajo", UnaImagen(800, 600), "obra.jpg", "image/jpeg");
+        var cuarta = await SubirAsync("/api/mi/fotos-trabajo", UnaImagen(120, 80), "obra.jpg", "image/jpeg");
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
-        Assert.Contains("Profesional", await r.Content.ReadAsStringAsync());
-        Assert.Equal(0, (await MisFotosDeTrabajoAsync()).GetProperty("maximo").GetInt32());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, cuarta.StatusCode);
+        Assert.Equal(3, (await MisFotosDeTrabajoAsync()).GetProperty("maximo").GetInt32());
+
+        string slug;
+        using (var ctx = ContextoDePrueba.Crear())
+        {
+            Assert.Equal(3, await ctx.FotosDeTrabajo.CountAsync(f => f.PerfilPrestadorId == perfilId));
+            await ctx.PerfilesPrestador.Where(p => p.Id == perfilId).ExecuteUpdateAsync(s => s
+                .SetProperty(p => p.Estado, EstadoPerfil.Publicado)
+                .SetProperty(p => p.PublicadoEn, DateTime.UtcNow));
+            slug = await ctx.PerfilesPrestador.Where(p => p.Id == perfilId).Select(p => p.Slug).SingleAsync();
+        }
+        var ficha = await _cliente.GetFromJsonAsync<JsonDocument>($"/api/prestadores/{slug}");
+        Assert.Equal(3, ficha!.RootElement.GetProperty("fotosTrabajo").GetArrayLength());
     }
 
     [Fact]

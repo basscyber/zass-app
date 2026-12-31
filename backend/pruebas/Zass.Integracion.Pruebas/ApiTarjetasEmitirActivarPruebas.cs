@@ -1126,7 +1126,7 @@ public class ApiTarjetasBloqueoIntentosPruebas : IAsyncLifetime
                 DELETE FROM perfiles_buscador WHERE usuario_id IN (SELECT id FROM usuarios WHERE correo LIKE {0});
                 DELETE FROM usuarios WHERE correo LIKE {0};
                 """,
-                $"%apitj-bloqueo-{_marca}%");
+                $"%{_marca}%");
         }
 
         _admin?.Dispose();

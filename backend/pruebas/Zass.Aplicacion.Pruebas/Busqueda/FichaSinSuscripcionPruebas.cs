@@ -13,12 +13,9 @@ using Zass.Dominio.Suscripciones;
 namespace Zass.Aplicacion.Pruebas.Busqueda;
 
 /// <summary>
-/// RN-S6-10 en la ficha publica (CU-09 · API-05): el prestador que dejo de pagar SIGUE
-/// teniendose ficha, pero sin manera de contactarlo ni de agendarle.
-///
-/// Es la regla que mas facil se implementa mal: esconder los botones en la pantalla y dejar
-/// el telefono viajando en la respuesta. Por eso aqui se comprueba lo que llega del servidor,
-/// no lo que se pinta.
+/// RN-S6-10 en la ficha publica (CU-09 · API-05), con la regla del 30-dic-2026: aparecer y ser
+/// contactado es GRATIS. Quien no paga conserva su ficha entera y su contacto; lo unico que se
+/// apaga es la agenda en linea, y la pantalla lo sabe por <c>SuscripcionVigente</c>.
 ///
 /// Archivo aparte de <see cref="FichaPublicaPruebas"/> a proposito: aquella prueba la
 /// COMPOSICION de la ficha; esta, una sola regla de negocio sobre ella.
@@ -112,14 +109,15 @@ public class FichaSinSuscripcionPruebas
     }
 
     /// <summary>
-    /// El corazon de RN-S6-10: la ficha NO desaparece. Lo que desaparece es el contacto.
+    /// El corazon de RN-S6-10: sin pagar, la ficha y el contacto siguen. La marca que apaga la
+    /// agenda sigue diciendo la verdad.
     /// </summary>
     [Theory]
     [InlineData(null, 25)]                              // nunca tuvo suscripcion
     [InlineData(EstadoSuscripcion.Vencida, 25)]         // marcada vencida por el trabajo de fondo
     [InlineData(EstadoSuscripcion.Cancelada, 25)]
     [InlineData(EstadoSuscripcion.Activa, -1)]          // activa en papel, pero pasada de fecha
-    public async Task Sin_suscripcion_vigente_la_ficha_se_ve_entera_pero_sin_contacto(
+    public async Task Sin_suscripcion_vigente_la_ficha_se_ve_entera_y_con_su_contacto(
         EstadoSuscripcion? estado, int diasDeVigencia)
     {
         UnPerfil(estado, diasDeVigencia);
@@ -129,19 +127,16 @@ public class FichaSinSuscripcionPruebas
         Assert.NotNull(ficha);
         Assert.False(ficha!.SuscripcionVigente);
 
-        // Lo que SIGUE: la ficha es visible. Apagarla del todo dejaria a quien tiene la
-        // tarjeta en la mano sin entender que paso.
         Assert.Equal("Marcela Soto", ficha.NombrePublico);
         Assert.Equal("Corredora de propiedades en Temuco.", ficha.Descripcion);
         Assert.Equal("Corretaje de propiedades", ficha.Rubro!.Nombre);
         Assert.Single(ficha.Servicios);
 
-        // Lo que se apaga, y se apaga EN EL SERVIDOR: ni telefono, ni WhatsApp, ni correo,
-        // ni sitio. Esconder los botones no bastaria: el dato seguiria en la respuesta.
-        Assert.Null(ficha.Contacto.Telefono);
-        Assert.Null(ficha.Contacto.Whatsapp);
-        Assert.Null(ficha.Contacto.Correo);
-        Assert.Null(ficha.Contacto.SitioWeb);
+        // Ser contactado no se cobra: los cuatro canales viajan igual que con plan.
+        Assert.Equal("+56 9 1234 5678", ficha.Contacto.Telefono);
+        Assert.Equal("912345678", ficha.Contacto.Whatsapp);
+        Assert.Equal("contacto@soto.cl", ficha.Contacto.Correo);
+        Assert.Equal("https://soto.cl", ficha.Contacto.SitioWeb);
     }
 
     /// <summary>

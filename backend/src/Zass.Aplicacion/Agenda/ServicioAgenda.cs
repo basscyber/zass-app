@@ -14,8 +14,8 @@ namespace Zass.Aplicacion.Agenda;
 ///
 /// Habla con MOD-03 y MOD-01 por sus **servicios**, nunca por sus repositorios: la duración y
 /// el modo salen de <c>IServicioCatalogo.DatosDePrestadorServicioAsync</c> y el estado del
-/// perfil de <c>IServicioIdentidad</c>. MOD-13 entra porque un prestador sin suscripción
-/// vigente desaparece de la búsqueda (RN-S3-09) y por tanto tampoco da horas.
+/// perfil de <c>IServicioIdentidad</c>. MOD-13 entra porque la agenda en línea es de
+/// pago: sin suscripción vigente se aparece en la búsqueda (RN-S3-09), pero no se dan horas.
 /// </summary>
 public sealed partial class ServicioAgenda : IServicioAgenda
 {

@@ -21,7 +21,7 @@ public sealed partial class ServicioCobros : IServicioCobros
     ///
     /// <list type="number">
     /// <item>Un rechazo deja margen. Cobrar el ultimo dia convierte una tarjeta sin saldo
-    /// en desaparecer de la busqueda (RN-S3-09) el mismo dia, sin que nadie se enterara.
+    /// en perder la agenda en linea el mismo dia, sin que nadie se enterara.
     /// Cobrando aqui, al rechazo le quedan los dias del umbral, y el aviso del umbral
     /// pequeño —el de 1 dia, que ya existe y ya se manda— llega como ultima llamada
     /// porque un cobro rechazado no mueve <c>VigenteHasta</c>.</item>

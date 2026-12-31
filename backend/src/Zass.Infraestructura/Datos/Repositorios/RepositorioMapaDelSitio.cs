@@ -6,7 +6,7 @@ namespace Zass.Infraestructura.Datos.Repositorios;
 
 /// <summary>
 /// El listado de slugs para el sitemap. "Visible" es la misma condicion que usan la busqueda y
-/// <c>ResumenAsync</c> (publicado y con suscripcion Prueba/Activa vigente); hay una prueba de integracion
+/// <c>ResumenAsync</c> (publicado, con o sin suscripcion: RN-S3-09); hay una prueba de integracion
 /// que lo compara con la busqueda. Solo se leen dos columnas: nada de ubicacion ni de la cuenta.
 /// </summary>
 public sealed class RepositorioMapaDelSitioEfCore : IRepositorioMapaDelSitio
@@ -15,14 +15,10 @@ public sealed class RepositorioMapaDelSitioEfCore : IRepositorioMapaDelSitio
     public RepositorioMapaDelSitioEfCore(ZassDbContext ctx) => _ctx = ctx;
 
     public async Task<IReadOnlyList<FichaDelMapa>> VisiblesAsync(
-        string? despuesDe, DateTime ahora, int limite, CancellationToken ct = default)
+        string? despuesDe, int limite, CancellationToken ct = default)
     {
         var visibles = _ctx.PerfilesPrestador.AsNoTracking().Where(p =>
-            p.Estado == EstadoPerfil.Publicado
-            && _ctx.Suscripciones.Any(s =>
-                s.PerfilPrestadorId == p.Id
-                && (s.Estado == EstadoSuscripcion.Prueba || s.Estado == EstadoSuscripcion.Activa)
-                && s.VigenteHasta > ahora));
+            p.Estado == EstadoPerfil.Publicado);
 
         // string.CompareOrdinal no traduce a SQL; CompareTo si, y usa el mismo orden que el ORDER BY
         // (el de la columna), que es lo que un cursor necesita: que "mayor que" y "ordenado por" coincidan.

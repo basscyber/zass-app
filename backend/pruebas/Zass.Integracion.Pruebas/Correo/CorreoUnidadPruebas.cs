@@ -142,10 +142,31 @@ public class CorreoUnidadPruebas
         {
             // «no se borra nada» en uno y «no se borró nada» en el otro: se compara la raiz.
             Assert.Contains("no se borr", r.Texto, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("vuelven", r.Texto);
+            // Aparecer es gratis (30-dic-2026): ningun aviso amenaza con esconder la ficha.
+            Assert.Contains("plan gratis", r.Texto);
+            Assert.Contains("sigue apareciendo", r.Texto);
+            Assert.DoesNotContain("deja de aparecer", r.Texto);
             Assert.Contains("reseñas", r.Texto);
             Assert.Contains("credenciales", r.Texto);
             Assert.Contains("ZASS!", r.Asunto);
+        }
+    }
+
+    /// <summary>Los otros dos correos que amenazaban con sacar la ficha de las busquedas.</summary>
+    [Fact]
+    public void Los_avisos_de_cobro_dicen_que_se_pasa_al_plan_gratis_y_no_que_se_desaparece()
+    {
+        var textos = new[]
+        {
+            Plantillas.CobroRechazado("Ana", 4, fundador: true, "https://zass.cl").Texto,
+            Plantillas.CobroRechazado("Ana", 4, fundador: false, "https://zass.cl").Texto,
+            Plantillas.MesGratisSinTarjeta("Ana", 7, "https://zass.cl").Texto,
+        };
+
+        foreach (var t in textos)
+        {
+            Assert.Contains("plan gratis", t);
+            Assert.DoesNotContain("aparecer en las", t);
         }
     }
 
@@ -204,7 +225,7 @@ public class CorreoUnidadPruebas
 
         Assert.Contains("cupo de fundador", fundador.Texto);
         Assert.DoesNotContain("cupo", mensual.Texto);
-        Assert.Contains("deja de aparecer", mensual.Texto);
+        Assert.Contains("plan gratis", mensual.Texto);
     }
 
     /// <summary>

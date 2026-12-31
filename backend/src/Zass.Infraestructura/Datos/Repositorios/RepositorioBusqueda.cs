@@ -12,15 +12,12 @@ namespace Zass.Infraestructura.Datos.Repositorios;
 /// PostGIS que esto necesita —`ST_Distance`, `ST_SetSRID`, `ST_MakePoint`— no tienen
 /// traduccion sin el paquete espacial de Npgsql, que `Zass.Dominio` no admite.
 ///
-/// <b>Los cuatro filtros duros del paso 5 de CU-08 van DENTRO del SQL</b>, no sobre el
-/// resultado: perfil publicado, rubro, cobertura de la zona y suscripcion vigente. Si el
-/// de suscripcion se aplicara despues, una pagina de 20 podria devolver 3, y el cursor
-/// quedaria apuntando a un sitio que no existe.
+/// <b>Los tres filtros duros del paso 5 de CU-08 van DENTRO del SQL</b>, no sobre el
+/// resultado: perfil publicado, rubro y cobertura de la zona. Si alguno se aplicara despues,
+/// una pagina de 20 podria devolver 3, y el cursor quedaria apuntando a un sitio que no existe.
 ///
-/// <b>La duplicacion que esto crea, y como se vigila.</b> La condicion de vigencia
-/// —estado en (Prueba, Activa) y fecha futura— vive en C# dentro de MOD-13 y otra vez
-/// aqui en SQL. No hay forma de evitarlo sin renunciar al filtro en la base. Hay una
-/// prueba de integracion que compara las dos puntas.
+/// <b>La suscripcion NO filtra</b> (RN-S3-09, 30-dic-2026): aparecer es gratis. Hasta entonces
+/// habia aqui un cuarto filtro que escondia a quien no pagaba.
 ///
 /// <b>El orden.</b> Verificado primero, luego reputacion PUBLICA, luego numero de resenas,
 /// luego el identificador. Y por distancia, el TRAMO que se muestra y no los metros
@@ -77,13 +74,6 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                     d.metros                                    AS metros,
                     tramo_de_distancia(d.metros)                AS tramo
                 FROM perfiles_prestador p
-                -- RN-S3-09. Filtro duro, no penalizacion de orden: sin suscripcion
-                -- vigente el perfil DESAPARECE. Es un JOIN y no un EXISTS para que el
-                -- planificador pueda usarlo como filtro principal.
-                JOIN suscripciones s
-                     ON s.perfil_prestador_id = p.id
-                    AND s.estado IN ('Prueba', 'Activa')
-                    AND s.vigente_hasta > {c.Ahora}
                 -- La zona principal, para mostrarla y para el centroide de respaldo.
                 LEFT JOIN coberturas cpp
                      ON cpp.perfil_prestador_id = p.id AND cpp.es_principal
@@ -150,7 +140,7 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
 
     /// <summary>
     /// LINQ y no SQL a mano: aqui no hay PostGIS, solo conteos. "Visible" es la misma condicion
-    /// que el SQL de la busqueda —publicado y con suscripcion vigente—, y hay una prueba que
+    /// que el SQL de la busqueda —publicado, con o sin suscripcion (RN-S3-09)—, y hay una prueba que
     /// compara los conteos con lo que la busqueda devuelve de verdad.
     /// </summary>
     public async Task<ResumenCrudo> ResumenAsync(
@@ -158,12 +148,7 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
     {
         var hoy = Zass.Dominio.Comun.HoraDeChile.DiaLocal(ahora);
         var visibles = _ctx.PerfilesPrestador.Where(p =>
-            p.Estado == Zass.Dominio.Comun.EstadoPerfil.Publicado
-            && _ctx.Suscripciones.Any(s =>
-                s.PerfilPrestadorId == p.Id
-                && (s.Estado == Zass.Dominio.Comun.EstadoSuscripcion.Prueba
-                    || s.Estado == Zass.Dominio.Comun.EstadoSuscripcion.Activa)
-                && s.VigenteHasta > ahora));
+            p.Estado == Zass.Dominio.Comun.EstadoPerfil.Publicado);
 
         var total = await visibles.CountAsync(ct);
 
@@ -348,11 +333,6 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                         AND ps.activo AND ps.precio_referencia IS NOT NULL)
                                                                 AS precio_desde
                 FROM perfiles_prestador p
-                -- RN-S3-09: sin suscripcion vigente el perfil DESAPARECE.
-                JOIN suscripciones s
-                     ON s.perfil_prestador_id = p.id
-                    AND s.estado IN ('Prueba', 'Activa')
-                    AND s.vigente_hasta > {c.Ahora}
                 LEFT JOIN rubros r ON r.id = p.rubro_id
                 LEFT JOIN coberturas cpp
                      ON cpp.perfil_prestador_id = p.id AND cpp.es_principal
@@ -444,10 +424,6 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                     NULL::double precision                      AS metros,
                     NULL::integer                               AS tramo
                 FROM perfiles_prestador p
-                JOIN suscripciones s
-                     ON s.perfil_prestador_id = p.id
-                    AND s.estado IN ('Prueba', 'Activa')
-                    AND s.vigente_hasta > {c.Ahora}
                 LEFT JOIN coberturas cpp
                      ON cpp.perfil_prestador_id = p.id AND cpp.es_principal
                 LEFT JOIN zonas zp ON zp.id = cpp.zona_id

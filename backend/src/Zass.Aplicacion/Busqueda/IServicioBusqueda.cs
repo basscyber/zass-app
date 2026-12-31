@@ -20,8 +20,8 @@ public interface IServicioBusqueda
     /// API-01. Una pagina de resultados publicos, ordenada de forma explicable.
     ///
     /// Los filtros duros del paso 5 de CU-08, todos dentro de la misma consulta:
-    /// perfil `publicado` (RN-S3-01), rubro coincidente, cobertura que incluya la zona,
-    /// y **suscripcion vigente** (RN-S3-09).
+    /// perfil `publicado` (RN-S3-01), rubro coincidente y cobertura que incluya la zona.
+    /// La suscripcion NO filtra: aparecer es gratis (RN-S3-09, 30-dic-2026).
     /// </summary>
     Task<Resultado<PaginaDeBusqueda>> BuscarAsync(
         CriteriosDeBusqueda criterios, CancellationToken ct = default);
@@ -244,13 +244,9 @@ public sealed record FichaPublicaDto(
     ContactoPublicoDto Contacto,
     DateTime? PublicadoEn,
     /// <summary>
-    /// RN-S6-10. Falso cuando el prestador dejo de pagar: la ficha SIGUE viendose (por la
-    /// tarjeta NFC, por un enlace guardado o por el buscador interno del navegador), pero
-    /// sin boton de contactar ni de agendar.
-    ///
-    /// Va aqui y no se deja a la pantalla: esconder los botones en el navegador no basta,
-    /// porque el telefono y el correo seguirian viajando en la respuesta. Por eso, cuando
-    /// esto es falso, <see cref="Contacto"/> llega VACIO desde el servidor.
+    /// RN-S6-10. Falso cuando el prestador no tiene plan pagado ni prueba: la ficha se ve
+    /// entera y con su contacto (30-dic-2026), pero sin agenda en linea. La pantalla lo usa
+    /// para no pedir un calendario que la API va a rechazar.
     ///
     /// Sin valor por omision a proposito: quien componga esta ficha tiene que decidirlo.
     /// </summary>
@@ -258,7 +254,7 @@ public sealed record FichaPublicaDto(
 
     /// <summary>
     /// Fotos de trabajos realizados (T69). Publicas, en su orden. Vacio si el prestador no tiene
-    /// fotos o su plan no lo permite (Esencial = 0).
+    /// fotos. Sin plan pagado se muestran hasta 3.
     /// </summary>
     IReadOnlyList<FotoTrabajoPublicaDto> FotosTrabajo,
 

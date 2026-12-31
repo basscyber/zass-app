@@ -17,9 +17,9 @@ namespace Zass.Aplicacion.Busqueda;
 /// zona y para nombrarla—, que es lo que la tabla de modulos permite. No tiene tablas
 /// propias y no debe tenerlas.
 ///
-/// Tambien MOD-13, por su interfaz y nunca por su tabla: desde RN-S3-09 la busqueda depende
-/// de la suscripcion (dependencias-entre-modulos.md, seccion 1), y la ficha de CU-09 necesita
-/// saber si el prestador esta al dia para apagarle los botones (RN-S6-10).
+/// Tambien MOD-13, por su interfaz y nunca por su tabla: la ficha de CU-09 necesita saber si
+/// el prestador tiene suscripcion vigente para mostrar o no su agenda (RN-S6-10). La busqueda
+/// ya no depende de eso: aparecer es gratis (RN-S3-09, 30-dic-2026).
 /// </summary>
 public sealed class ServicioBusqueda : IServicioBusqueda
 {
@@ -322,14 +322,11 @@ public sealed class ServicioBusqueda : IServicioBusqueda
         var credenciales = await _credenciales.CredencialesPublicasAsync(perfil.Id, ct);
         var fotosTrabajo = await _fotosTrabajo.ObtenerParaFichaAsync(perfil.Id, ct);
 
-        // RN-S6-10. La ficha se sigue viendo entera: lo que se apaga es contactar y agendar.
-        // El contacto se vacia AQUI, en el servidor, por lo mismo que se vacia sin sesion: si
-        // viajara en la respuesta, esconder los botones solo lo escondería de quien no mira.
+        // RN-S6-10. Ser contactado es gratis: el contacto va con o sin suscripcion (quien lo
+        // vacia sin sesion es el endpoint). La marca solo dice si hay agenda en linea.
         var vigente = await _suscripciones.EstaVigenteAsync(perfil.Id, ct);
-        var contacto = vigente
-            ? new ContactoPublicoDto(
-                perfil.TelefonoPublico, perfil.Whatsapp, perfil.CorreoPublico, perfil.SitioWeb)
-            : new ContactoPublicoDto(null, null, null, null);
+        var contacto = new ContactoPublicoDto(
+            perfil.TelefonoPublico, perfil.Whatsapp, perfil.CorreoPublico, perfil.SitioWeb);
 
         return new FichaPublicaDto(
             perfil.Id,

@@ -31,8 +31,8 @@ public interface IServicioFotosDeTrabajo
     Task<Resultado> BorrarAsync(Guid usuarioId, Guid fotoId, CancellationToken ct = default);
 
     /// <summary>
-    /// Las fotos para la ficha pública: en su orden y SOLO hasta el tope del plan vigente. Quien baja
-    /// del Profesional al Esencial deja de mostrarlas, aunque sigan guardadas.
+    /// Las fotos para la ficha pública: en su orden y SOLO hasta el tope del plan vigente. Quien deja
+    /// de pagar muestra las 3 primeras; las demás siguen guardadas.
     /// </summary>
     Task<IReadOnlyList<FotoTrabajoPublicaDto>> ObtenerParaFichaAsync(Guid perfilPrestadorId, CancellationToken ct = default);
 }
@@ -40,7 +40,8 @@ public interface IServicioFotosDeTrabajo
 /// <summary>
 /// Fotos de trabajos realizados que sube el prestador para su ficha pública.
 /// Son PÚBLICAS como la foto de perfil (no como los documentos de credenciales).
-/// El tope lo dice su plan vigente (<c>Plan.MaxFotosTrabajos</c>): Esencial 0, Profesional y Fundador 12.
+/// Todos pueden mostrar 3 (<c>ServicioSuscripciones.FotosGratis</c>); más, según su plan vigente
+/// (<c>Plan.MaxFotosTrabajos</c>): Profesional y Fundador 12.
 ///
 /// <para>
 /// El tope se comprueba contando antes de insertar. Dos subidas simultáneas del mismo prestador

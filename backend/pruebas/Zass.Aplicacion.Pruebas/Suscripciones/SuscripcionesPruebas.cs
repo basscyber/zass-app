@@ -7,7 +7,8 @@ using Zass.Dominio.Suscripciones;
 namespace Zass.Aplicacion.Pruebas.Suscripciones;
 
 /// <summary>
-/// MOD-13 - S7. Lo que decide si un prestador aparece en la busqueda (RN-S3-09).
+/// MOD-13 - S7. Que significa tener una suscripcion vigente y que da el plan. Aparecer en la
+/// busqueda NO depende de esto (RN-S3-09, 30-dic-2026).
 /// </summary>
 public class SuscripcionesPruebas
 {
@@ -149,6 +150,50 @@ public class SuscripcionesPruebas
 
         Assert.Empty(vigentes);
         Assert.Equal(0, repo.ConsultasEnLote);
+    }
+
+    // ------------------------------------------------- Las 3 fotos gratis (30-dic-2026)
+
+    // El 3 va escrito a mano a proposito: si se leyera de la constante, cambiarla no
+    // pondria nada en rojo.
+    [Fact]
+    public async Task Sin_suscripcion_se_pueden_mostrar_3_fotos()
+    {
+        var p = UnPrestador();
+
+        Assert.Equal(3, await _servicio.LimiteDeFotosDeTrabajoAsync(p.Id));
+    }
+
+    [Theory]
+    [InlineData(0, 3)]      // un plan que no trae fotos no deja a quien paga peor que gratis
+    [InlineData(2, 3)]
+    [InlineData(3, 3)]
+    [InlineData(12, 12)]    // y un plan que trae mas, da lo suyo: ni 3 ni 15
+    public async Task El_plan_nunca_da_menos_de_3_fotos(int delPlan, int esperado)
+    {
+        var p = UnPrestador();
+        var s = ConSuscripcion(p.Id, EstadoSuscripcion.Activa, Ahora.AddDays(5));
+        s.Plan = new Plan
+        {
+            Id = 9, Codigo = "x", Nombre = "X", Activo = true, MaxFotosTrabajos = delPlan,
+        };
+        _base.Planes.Add(s.Plan);
+        s.PlanId = 9;
+
+        Assert.Equal(esperado, await _servicio.LimiteDeFotosDeTrabajoAsync(p.Id));
+    }
+
+    [Fact]
+    public async Task Al_vencer_un_plan_de_12_fotos_quedan_3()
+    {
+        var p = UnPrestador();
+        _base.Planes.Add(new Plan
+        {
+            Id = 9, Codigo = "x", Nombre = "X", Activo = true, MaxFotosTrabajos = 12,
+        });
+        ConSuscripcion(p.Id, EstadoSuscripcion.Vencida, Ahora.AddDays(-1)).PlanId = 9;
+
+        Assert.Equal(3, await _servicio.LimiteDeFotosDeTrabajoAsync(p.Id));
     }
 
     // ------------------------------------------------- Iniciar la prueba

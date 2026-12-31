@@ -133,8 +133,6 @@ export function MiFicha() {
   const falta = perfil.faltaParaPublicar
   const publicada = perfil.estado === 'Publicado'
   const estadoSusc = describirSuscripcion(suscripcion)
-  // Publicada no es lo mismo que visible: sin suscripcion vigente la busqueda la esconde (RN-S3-09).
-  const sinVisibilidad = publicada && suscripcion !== null && !suscripcion.vigente
 
   async function cambiarPublicacion() {
     setTrabajando(true)
@@ -185,8 +183,8 @@ export function MiFicha() {
             <p className="persona-detalle"><Link to="/mi-agenda">Mi agenda</Link> · <Link to="/mis-citas">Mis citas</Link></p>
             <FotoDePerfil tieneFoto={Boolean(perfil.urlFoto)} alCambiar={recargar} />
             <div className="fila-etiquetas">
-              <span className={publicada && !sinVisibilidad ? 'sello' : 'dato'}>
-                {publicada ? (sinVisibilidad ? 'Publicada, pero fuera de las búsquedas' : 'Publicada: la ven en las búsquedas') : perfil.estado === 'Despublicado' ? 'En pausa: nadie la ve' : 'Borrador: nadie la ve todavía'}
+              <span className={publicada ? 'sello' : 'dato'}>
+                {publicada ? 'Publicada: la ven en las búsquedas' : perfil.estado === 'Despublicado' ? 'En pausa: nadie la ve' : 'Borrador: nadie la ve todavía'}
               </span>
               {estadoSusc && !estadoSusc.alerta && (
                 <span className="dato">{estadoSusc.texto}</span>

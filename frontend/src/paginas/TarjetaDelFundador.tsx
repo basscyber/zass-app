@@ -74,8 +74,8 @@ export function TarjetaDelFundador({ suscripcion }: { suscripcion: Suscripcion }
             Tu tarjeta fue rechazada. Tu suscripción vence{' '}
             <strong>{plazo(suscripcion.diasDeGracia as number)}</strong>
             {hasta && <> (el {hasta})</>} y lo volveremos a intentar cada día hasta entonces.
-            Si no se puede cobrar antes, pierdes tu cupo de fundador y tu precio congelado, y tu
-            ficha deja de aparecer en las búsquedas.
+            Si no se puede cobrar antes, pierdes tu cupo de fundador y tu precio congelado, y
+            pasas al plan gratis, sin agenda en línea.
           </p>
         </>
       ) : (
@@ -84,8 +84,8 @@ export function TarjetaDelFundador({ suscripcion }: { suscripcion: Suscripcion }
           <p>
             Tu mes gratis de fundador termina {hasta ? <>el <strong>{hasta}</strong></> : 'pronto'}.
             Inscribe tu tarjeta antes de esa fecha: hoy no se te cobra nada. Si el mes termina sin
-            tarjeta, tu cupo queda libre para otra persona y tu ficha deja de aparecer en las
-            búsquedas.
+            tarjeta, tu cupo queda libre para otra persona y pasas al plan gratis, sin
+            agenda en línea.
           </p>
         </>
       )}

@@ -54,6 +54,12 @@ public sealed class ServicioSuscripciones : IServicioSuscripciones
     /// <summary>Tope de una reserva: evita que un llamado erroneo deje un cupo bloqueado dias.</summary>
     private static readonly TimeSpan DuracionReservaMaxima = TimeSpan.FromHours(24);
 
+    /// <summary>
+    /// Fotos de trabajos que todos pueden mostrar sin pagar (decision de Pablo, 30-dic-2026).
+    /// Es un PISO: un plan que declare menos no deja a quien paga peor que a quien no paga.
+    /// </summary>
+    public const int FotosGratis = 3;
+
     private readonly IRepositorioSuscripciones _repo;
     private readonly IUnidadDeTrabajo _trabajo;
     private readonly IRelojSistema _reloj;
@@ -171,7 +177,7 @@ public sealed class ServicioSuscripciones : IServicioSuscripciones
     {
         var vigente = await _repo.VigenteDePrestadorAsync(perfilPrestadorId, _reloj.Ahora, ct);
         var plan = vigente?.Plan ?? await _repo.PlanPorCodigoAsync(PlanInicial, ct);
-        return plan?.MaxFotosTrabajos ?? 0;
+        return Math.Max(FotosGratis, plan?.MaxFotosTrabajos ?? 0);
     }
 
     // ------------------------------------------------------------- Ciclo de vida
@@ -192,8 +198,8 @@ public sealed class ServicioSuscripciones : IServicioSuscripciones
         // La prueba gratis es UNA por perfil (22-nov-2026). Hasta entonces esto solo miraba la
         // vigente, y como API-22 acepta publicar un perfil ya publicado, quien dejaba vencer su
         // suscripcion volvia a publicar y tenia otros 30 dias gratis, cada mes. Con cualquier
-        // suscripcion previa no se crea otra: el perfil queda publicado pero fuera de la
-        // busqueda (RN-S3-09) y la persona tiene que pagar en /planes.
+        // suscripcion previa no se crea otra: el perfil queda publicado y visible (RN-S3-09),
+        // sin agenda en linea hasta que la persona pague en /planes.
         if (await _repo.UltimaDePrestadorAsync(perfilPrestadorId, ct) is not null)
             return Resultado.Ok();
 

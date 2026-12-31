@@ -227,11 +227,11 @@ public class ApiFichaSinSuscripcionPruebas : IAsyncLifetime
     // ------------------------------------------------------------- RN-S6-10
 
     /// <summary>
-    /// La ficha NO desaparece: 200, con nombre, oficio y servicios. Lo que desaparece es el
-    /// contacto, y desaparece del JSON, no solo de la pantalla.
+    /// Ser contactado es gratis (30-dic-2026): 200, con nombre, servicios y los canales de
+    /// contacto. La marca dice que no hay plan, y eso solo apaga la agenda.
     /// </summary>
     [Fact]
-    public async Task Sin_suscripcion_la_ficha_responde_200_pero_el_contacto_no_viaja()
+    public async Task Sin_suscripcion_la_ficha_responde_200_y_el_contacto_si_viaja()
     {
         await UnBuscadorConSesionAsync();
         await CaerLaSuscripcionAsync(_suscripcion);
@@ -242,12 +242,7 @@ public class ApiFichaSinSuscripcionPruebas : IAsyncLifetime
         Assert.Equal("Estudio de prueba", ficha.GetProperty("nombrePublico").GetString());
         Assert.NotEmpty(ficha.GetProperty("servicios").EnumerateArray().ToList());
 
-        var contacto = ficha.GetProperty("contacto");
-        foreach (var canal in new[] { "telefono", "whatsapp", "correo", "sitioWeb" })
-            Assert.Null(contacto.GetProperty(canal).GetString());
-
-        // Lo que de verdad protege: el numero no esta en NINGUNA parte de la respuesta.
-        Assert.DoesNotContain("5550", ficha.GetRawText());
+        Assert.Equal(Telefono, ficha.GetProperty("contacto").GetProperty("telefono").GetString());
     }
 
     /// <summary>

@@ -33,7 +33,7 @@ public partial class ZassDbContext : DbContext
             // TBL-07 es catalogo, no dato de ejemplo: va en el esquema, igual que los
             // roles de TBL-02 y el plan de prueba. La precondicion P4 de CU-03 pide que
             // exista al menos un rubro activo, asi que sin estas filas NINGUN prestador
-            // puede publicar, y con RN-S3-09 eso es una busqueda permanentemente vacia.
+            // puede publicar, y eso es una busqueda permanentemente vacia.
             // Los identificadores son fijos a proposito (ValueGeneratedNever).
             e.HasData(
                 new Rubro { Id = 1, Codigo = "corretaje", Nombre = "Corretaje de propiedades", Icono = "llave", Activo = true },

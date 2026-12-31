@@ -5,13 +5,9 @@ import { Contexto, type Usuario } from '../sesion/contexto'
 import { Ficha } from './Ficha'
 
 /**
- * RN-S6-10 en la pantalla: la ficha de quien dejo de pagar se ve ENTERA, pero sin contactar
- * ni agendar, y lo dice.
- *
- * El contacto ya viene vacio del servidor (ServicioBusqueda.FichaPublicaAsync): aqui se
- * comprueba lo otro, que es lo que solo se ve aqui — que la ficha no quede muda, que no se
- * pida el calendario, y que no aparezca la promesa de «contactar no te cuesta nada» cuando
- * justamente no se puede contactar.
+ * RN-S6-10 en la pantalla, con la regla del 30-dic-2026: aparecer y ser contactado es gratis.
+ * La ficha de quien no paga se ve entera y con sus botones de contacto; lo unico que no hay es
+ * la agenda en linea, y la ficha lo dice en vez de quedar muda.
  */
 
 const USUARIO: Usuario = {
@@ -34,12 +30,10 @@ const FICHA_AL_DIA = {
   suscripcionVigente: true,
 }
 
-/** Lo que manda el servidor con la suscripcion caida: el contacto ya viene vacio. */
-const FICHA_IMPAGA = {
-  ...FICHA_AL_DIA,
-  contacto: { telefono: null, whatsapp: null, correo: null, sitioWeb: null },
-  suscripcionVigente: false,
-}
+/** Lo que manda el servidor sin suscripcion: lo mismo, con la marca en falso. */
+const FICHA_GRATIS = { ...FICHA_AL_DIA, suscripcionVigente: false }
+
+const SIN_CONTACTO = { telefono: null, whatsapp: null, correo: null, sitioWeb: null }
 
 let llamadas: string[]
 
@@ -79,7 +73,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('ficha de un prestador sin suscripción vigente (RN-S6-10)', () => {
   it('la ficha se sigue viendo entera: nombre, oficio, servicios y zonas', async () => {
-    pintar(FICHA_IMPAGA)
+    pintar(FICHA_GRATIS)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Marcela Soto' })).toBeInTheDocument()
     expect(screen.getByText('Quince años en el centro.')).toBeInTheDocument()
@@ -88,29 +82,33 @@ describe('ficha de un prestador sin suscripción vigente (RN-S6-10)', () => {
     expect(screen.getByText('Centro')).toBeInTheDocument()
   })
 
-  it('no hay botón de contactar, y lo dice en vez de dejar la caja muda', async () => {
-    pintar(FICHA_IMPAGA)
+  it('se le puede contactar igual que a quien paga', async () => {
+    pintar(FICHA_GRATIS)
 
     await screen.findByRole('heading', { level: 1, name: 'Marcela Soto' })
-    expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Llamar/ })).not.toBeInTheDocument()
-    expect(screen.getByText(/no está recibiendo contactos por ahora/)).toBeInTheDocument()
-    // La caja vacía de siempre diría algo falso: no es que no haya publicado el contacto.
-    expect(screen.queryByText(/todavía no publicó cómo contactarla/)).not.toBeInTheDocument()
-    // Y no se promete lo que no se puede cumplir.
-    expect(screen.queryByText(/Contactar no te cuesta nada/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /WhatsApp/ }))
+      .toHaveAttribute('href', 'https://wa.me/56955500101')
+    expect(screen.getByText(/Contactar no te cuesta nada/)).toBeInTheDocument()
+    expect(screen.queryByText(/no está recibiendo contactos/)).not.toBeInTheDocument()
+  })
+
+  it('si no publicó cómo contactarla, no manda a un calendario que no existe', async () => {
+    pintar({ ...FICHA_GRATIS, contacto: SIN_CONTACTO })
+
+    expect(await screen.findByText(/todavía no publicó cómo contactarla/)).toBeInTheDocument()
+    expect(screen.queryByText(/pedirle una hora desde su calendario/)).not.toBeInTheDocument()
   })
 
   it('no se puede agendar, y el calendario ni siquiera se pide', async () => {
-    pintar(FICHA_IMPAGA)
+    pintar(FICHA_GRATIS)
 
     await screen.findByRole('heading', { level: 1, name: 'Marcela Soto' })
     expect(screen.getByText(/no está tomando horas por ahora/)).toBeInTheDocument()
     expect(llamadas.some((r) => r.includes('/bloques'))).toBe(false)
   })
 
-  it('ningún texto le cuenta al visitante que la persona dejó de pagar', async () => {
-    pintar(FICHA_IMPAGA)
+  it('ningún texto le cuenta al visitante que la persona no paga', async () => {
+    pintar(FICHA_GRATIS)
 
     await screen.findByRole('heading', { level: 1, name: 'Marcela Soto' })
     for (const palabra of [/pag(ó|o|a)/i, /suscripci/i, /vencid/i, /deud/i, /moros/i]) {

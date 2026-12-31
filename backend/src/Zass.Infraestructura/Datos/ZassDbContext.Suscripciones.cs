@@ -32,8 +32,8 @@ public partial class ZassDbContext : DbContext
 
             // Los tres planes se siembran con el esquema, igual que los roles de
             // TBL-02. Sin el de prueba, IniciarPruebaAsync no tiene con que arrancar
-            // y NADIE llegaria nunca a estar vigente: con RN-S3-09, eso seria una
-            // busqueda permanentemente vacia. Los de pago son la salida de la
+            // y NADIE llegaria nunca a estar vigente, o sea, nadie tendria agenda en
+            // linea. Los de pago son la salida de la
             // prueba: mensual es el precio normal; fundador son los primeros 50
             // cupos a precio de lanzamiento (el cupo vive en su propia tabla, con
             // sus 50 filas sembradas; RN-S7-06).

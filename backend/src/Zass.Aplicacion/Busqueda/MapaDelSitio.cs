@@ -14,15 +14,15 @@ public sealed record PaginaDelMapa(IReadOnlyList<FichaDelMapa> Prestadores, stri
 /// Puerto del listado barato de slugs. Esta aparte de <c>IRepositorioBusqueda</c> a proposito: aquella
 /// consulta es la de CU-08 y no se toca para esto.
 ///
-/// "Visible" es el MISMO criterio que la busqueda y la comunidad: perfil publicado y suscripcion
-/// (prueba o activa) vigente. Si el sitemap listara una ficha que la API responde 404, Google la
+/// "Visible" es el MISMO criterio que la busqueda y la comunidad: perfil publicado, con o sin
+/// suscripcion (RN-S3-09). Si el sitemap listara una ficha que la API responde 404, Google la
 /// marcaria como error; si omitiera una visible, no se indexaria.
 /// </summary>
 public interface IRepositorioMapaDelSitio
 {
     /// <summary>Hasta <paramref name="limite"/> fichas visibles con slug MAYOR que <paramref name="despuesDe"/>, por slug.</summary>
     Task<IReadOnlyList<FichaDelMapa>> VisiblesAsync(
-        string? despuesDe, DateTime ahora, int limite, CancellationToken ct = default);
+        string? despuesDe, int limite, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -36,13 +36,8 @@ public sealed class ServicioMapaDelSitio
     public const int PorPaginaMaximo = 1000;
 
     private readonly IRepositorioMapaDelSitio _repo;
-    private readonly IRelojSistema _reloj;
 
-    public ServicioMapaDelSitio(IRepositorioMapaDelSitio repo, IRelojSistema reloj)
-    {
-        _repo = repo;
-        _reloj = reloj;
-    }
+    public ServicioMapaDelSitio(IRepositorioMapaDelSitio repo) => _repo = repo;
 
     public async Task<PaginaDelMapa> PaginaAsync(
         string? cursor, int? limite, CancellationToken ct = default)
@@ -52,7 +47,7 @@ public sealed class ServicioMapaDelSitio
         var despuesDe = string.IsNullOrWhiteSpace(cursor) ? null : cursor.Trim();
 
         // Se pide uno de mas: si llega, hay otra pagina, y sin una consulta extra de conteo.
-        var filas = await _repo.VisiblesAsync(despuesDe, _reloj.Ahora, n + 1, ct);
+        var filas = await _repo.VisiblesAsync(despuesDe, n + 1, ct);
         var hayMas = filas.Count > n;
         var pagina = hayMas ? filas.Take(n).ToList() : filas.ToList();
 

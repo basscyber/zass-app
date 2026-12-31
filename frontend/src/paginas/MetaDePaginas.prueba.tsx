@@ -24,7 +24,8 @@ describe('meta de las paginas', () => {
 
   it('«para profesionales» tiene descripcion propia, indexable, y no promete lo que no existe', () => {
     render(<MemoryRouter><Profesionales /></MemoryRouter>)
-    expect(descripcion()!.content).toMatch(/mensualidad/)
+    expect(descripcion()!.content).toMatch(/aparece gratis/)
+    expect(descripcion()!.content).toMatch(/mensualidad es opcional/)
     expect(descripcion()!.content).not.toMatch(/agenda|pago en l[ií]nea|sello/i)
     expect(robots()).toBeNull()
   })

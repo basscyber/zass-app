@@ -81,10 +81,13 @@ describe('Términos', () => {
     expect(screen.getByRole('link', { name: /planes y precios/i })).toBeInTheDocument()
   })
 
-  it('dice que buscar es gratis y que el profesional paga una mensualidad', () => {
+  it('dice que buscar es gratis, que aparecer tambien, y que la mensualidad es opcional', () => {
     enRuta(<Terminos />)
     expect(screen.getByText(/Buscar y contactar a alguien no te cuesta nada/)).toBeInTheDocument()
-    expect(screen.getByText(/paga una mensualidad/)).toBeInTheDocument()
+    const texto = document.body.textContent ?? ''
+    expect(texto).toMatch(/aparecer en las búsquedas no tienen costo/)
+    expect(texto).toMatch(/mensualidad es opcional/)
+    expect(texto).not.toMatch(/deja de aparecer en las búsquedas/)
   })
 
   it('aclara que hoy no hay credenciales revisadas', () => {

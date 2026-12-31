@@ -314,7 +314,7 @@ public class AgendaPruebas
     }
 
     /// <summary>
-    /// RN-S6-10 y RN-S3-09. Antes el calendario se pintaba igual, con horas que parecían
+    /// RN-S6-10. Antes el calendario se pintaba igual, con horas que parecían
     /// libres, y el «no» llegaba recién al confirmar: quien elegía una hora se enteraba al
     /// final. La falla es la MISMA que al agendar, y no un 404: la ficha sigue visible.
     /// </summary>
@@ -531,8 +531,8 @@ public class AgendaPruebas
     }
 
     /// <summary>
-    /// RN-S3-09. Es la misma regla que apaga la ficha de la tarjeta NFC (RN-S6-10): sin
-    /// suscripción vigente el prestador no aparece y tampoco da horas.
+    /// RN-S6-10. La agenda en línea es de pago: sin suscripción vigente el prestador aparece
+    /// y se le puede contactar, pero no da horas.
     /// </summary>
     [Fact]
     public async Task Un_prestador_sin_suscripcion_vigente_no_da_horas()

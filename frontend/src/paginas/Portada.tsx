@@ -321,7 +321,7 @@ export function Portada() {
             <Aparece orden={0} className="principio">
               <Icono nombre="lupa" />
               <h3>Buscar es gratis. Siempre.</h3>
-              <p>Quien busca nunca paga. Quien ofrece su trabajo paga una mensualidad por estar aquí.</p>
+              <p>Quien busca nunca paga. Y para quien ofrece su trabajo, aparecer también es gratis.</p>
             </Aparece>
             <Aparece orden={1} className="principio">
               <Icono nombre="pin" />

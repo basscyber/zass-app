@@ -71,9 +71,8 @@ public sealed partial class ServicioAgenda : IServicioAgenda
                 return Resultado.Falla<CitaDto>(Fallas.Conflicto,
                     "Ese prestador ya no está publicado.");
 
-            // RN-S3-09: sin suscripción vigente el perfil desaparece de la búsqueda, y
-            // tampoco da horas. Es la misma regla que deja la ficha de la tarjeta NFC sin
-            // botón de agendar (RN-S6-10).
+            // RN-S6-10: la agenda en línea es de pago. Sin suscripción vigente el perfil se ve
+            // y se puede contactar, pero no da horas.
             if (!await _suscripciones.EstaVigenteAsync(o.PerfilPrestadorId, t))
                 return Resultado.Falla<CitaDto>(Fallas.Conflicto,
                     "Ese prestador no está recibiendo horas por ahora.");

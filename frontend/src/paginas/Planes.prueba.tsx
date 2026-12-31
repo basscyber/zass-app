@@ -172,6 +172,15 @@ function pintar(valor = sesion('fuera')) {
 }
 
 describe('Planes', () => {
+  it('no dice que aparecer se paga: desde el 30-dic-2026 es gratis', async () => {
+    pintar()
+    await screen.findByRole('heading', { level: 1, name: 'Planes y precios' })
+
+    const texto = document.body.textContent ?? ''
+    expect(texto).not.toMatch(/por estar visible|Lo que se paga es aparecer/)
+    expect(texto).toMatch(/Aparecer en las búsquedas también es gratis/)
+  })
+
   it('muestra los planes con su precio y cuántos cupos quedan', async () => {
     pintar()
 

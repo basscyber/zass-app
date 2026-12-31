@@ -39,11 +39,12 @@ describe('describirSuscripcion', () => {
     expect(describirSuscripcion({ ...activa, vigenteHasta: null })?.texto).toBe('Suscripción activa')
   })
 
-  it('vencida avisa que la ficha no aparece en las busquedas', () => {
+  it('vencida avisa que queda en el plan gratis, y no que desaparece', () => {
     const r = describirSuscripcion({ ...prueba, estado: 'Vencida', vigente: false, enPrueba: false, diasRestantes: 0 })
     expect(r?.alerta).toBe(true)
     expect(r?.texto).toContain('vencida')
-    expect(r?.texto).toContain('no aparece en las búsquedas')
+    expect(r?.texto).toContain('plan gratis')
+    expect(r?.texto).not.toMatch(/no aparece/)
   })
 
   it('una prueba o una activa con la fecha pasada cuenta como vencida aunque nadie la haya marcado', () => {

@@ -112,14 +112,13 @@ export interface FichaPublica {
   }
   publicadoEn: string | null
   /**
-   * RN-S6-10. Falso cuando el prestador dejo de pagar: la ficha se sigue viendo entera, pero
-   * sin contactar ni agendar. El servidor ya manda el `contacto` vacio en ese caso; esto esta
-   * para poder DECIRLO, en vez de mostrar una ficha muda sin explicacion.
+   * RN-S6-10. Falso cuando el prestador no tiene plan vigente: la ficha se ve entera y con su
+   * contacto (es gratis), pero sin agenda en linea.
    */
   suscripcionVigente: boolean
   /**
    * API-77 / JQ-18. Las fotos de trabajos, ya ordenadas y cortadas en el tope del plan vigente por
-   * el servidor (con el Esencial viene vacia). Sin texto: el servidor no guarda uno por foto.
+   * el servidor (3 sin plan). Sin texto: el servidor no guarda uno por foto.
    */
   fotosTrabajo?: { url: string; orden: number }[]
   /** Verdadero si no hay sesion: buscar es publico, pero el contacto se ve solo con cuenta. */

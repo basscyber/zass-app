@@ -17,7 +17,7 @@ import { useSesion } from '../sesion/contexto'
 import { AgendarHora } from './AgendarHora'
 import { GaleriaDeTrabajos } from './GaleriaDeTrabajos'
 import { NoEncontrada } from './NoEncontrada'
-import { SinContactoPorAhora, SinHorasPorAhora } from './SinSuscripcion'
+import { SinHorasPorAhora } from './SinSuscripcion'
 
 /** Solo http(s): un `javascript:` en el sitio web de alguien no se vuelve un enlace. */
 function enlaceSeguro(url: string): string | null {
@@ -120,9 +120,8 @@ export function Ficha() {
   const sitio = c.sitioWeb ? enlaceSeguro(c.sitioWeb) : null
   const wasap = c.whatsapp ? c.whatsapp.replace(/\D/g, '') : ''
   const hayContacto = Boolean(c.telefono || wasap || c.correo || sitio)
-  // RN-S6-10: la ficha se ve entera, pero sin contactar ni agendar. El servidor ya mando el
-  // contacto vacio; aqui solo se DICE, para que no parezca una ficha a medio cargar.
-  const alDia = ficha.suscripcionVigente
+  // RN-S6-10: el contacto es gratis y se ve siempre; la agenda en linea es de pago.
+  const tieneAgenda = ficha.suscripcionVigente
 
   /**
    * JQ-5: tocar WhatsApp, llamar o correo deja constancia del contacto (API-46), que es lo que
@@ -185,9 +184,7 @@ export function Ficha() {
           <aside className="lateral" aria-label="Contacto">
             <div className="lateral-caja">
               <h2>Hablar con {ficha.nombrePublico.split(' ')[0]}</h2>
-              {!alDia ? (
-                <SinContactoPorAhora nombre={ficha.nombrePublico} />
-              ) : ficha.contactoRequiereCorreoVerificado ? (
+              {ficha.contactoRequiereCorreoVerificado ? (
                 /*
                  * Caso distinto del de abajo: esta persona YA tiene cuenta. Pedirle que se cree
                  * una seria absurdo, y es el error facil de cometer aqui.
@@ -274,14 +271,12 @@ export function Ficha() {
                     el contacto va ANTES del calendario y en escritorio al lado, asi que ninguna
                     direccion es cierta en los dos.
                   */}
-                  {ficha.servicios.length > 0 && ' Puedes pedirle una hora desde su calendario.'}
+                  {tieneAgenda && ficha.servicios.length > 0 && ' Puedes pedirle una hora desde su calendario.'}
                 </p>
               )}
-              {alDia && (
-                <p className="letra-chica">
-                  Contactar no te cuesta nada: hablas directo con quien te atiende.
-                </p>
-              )}
+              <p className="letra-chica">
+                Contactar no te cuesta nada: hablas directo con quien te atiende.
+              </p>
             </div>
           </aside>
 
@@ -315,7 +310,7 @@ export function Ficha() {
             )}
           </section>
 
-          {/* JQ-18: sin fotos (o con el Esencial, que no las incluye) la seccion no aparece. */}
+          {/* JQ-18: sin fotos la seccion no aparece. */}
           <GaleriaDeTrabajos
             nombre={ficha.nombrePublico} oficio={ficha.rubro?.nombre ? capitalizar(ficha.rubro.nombre) : null}
             fotos={ficha.fotosTrabajo ?? []}
@@ -353,7 +348,7 @@ export function Ficha() {
             </section>
           )}
 
-          {alDia ? (
+          {tieneAgenda ? (
             <AgendarHora
               slug={ficha.slug}
               nombre={ficha.nombrePublico}

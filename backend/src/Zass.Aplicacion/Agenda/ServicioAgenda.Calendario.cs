@@ -26,7 +26,7 @@ public sealed partial class ServicioAgenda : IServicioAgenda
         if (!await _identidad.PerfilPublicadoAsync(o.PerfilPrestadorId, ct))
             return Resultado.Falla<CalendarioDto>(Fallas.NoEncontrado, "Ese servicio no existe.");
 
-        // RN-S6-10 y RN-S3-09: sin suscripción vigente no hay horas que mostrar. Antes el
+        // RN-S6-10: sin suscripción vigente no hay horas que mostrar. Antes el
         // calendario se pintaba igual, con horas que parecían libres, y el «no» llegaba recién
         // al confirmar (AgendarAsync, más abajo): quien elegía una hora se enteraba al final.
         //

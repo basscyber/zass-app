@@ -1548,7 +1548,7 @@ public partial class ApiPruebas : IAsyncLifetime
     }
 
     [Fact]
-    public async Task La_vcard_sin_suscripcion_devuelve_404_indistinguible_de_inexistente()
+    public async Task La_vcard_sin_suscripcion_se_descarga_igual_que_la_de_quien_paga()
     {
         // Creamos un prestador publicado con contacto
         var correo = NuevoCorreo();
@@ -1600,15 +1600,11 @@ public partial class ApiPruebas : IAsyncLifetime
                 .SetProperty(x => x.VigenteHasta, DateTime.UtcNow.AddDays(-1)));
         await ctx.SaveChangesAsync();
 
-        var visitante = _cliente;   // con sesion verificada: el 404 tiene que ser por la suscripcion
+        var visitante = _cliente;   // con sesion verificada: sin ella responde 401
         var respuestaVcard = await visitante.GetAsync($"/api/prestadores/{slug}/vcard");
-        var respuestaInexistente = await visitante.GetAsync("/api/prestadores/este-slug-no-existe-para-nadie/vcard");
 
-        Assert.Equal(HttpStatusCode.NotFound, respuestaVcard.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, respuestaInexistente.StatusCode);
-        // Mismo cuerpo (sin el idPeticion que es aleatorio)
-        Assert.Equal(
-            await CuerpoComparable.De(respuestaInexistente), await CuerpoComparable.De(respuestaVcard));
+        Assert.Equal(HttpStatusCode.OK, respuestaVcard.StatusCode);
+        Assert.Contains("sin-sus@test.cl", await respuestaVcard.Content.ReadAsStringAsync());
     }
 
     /// <summary>

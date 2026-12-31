@@ -20,17 +20,17 @@ export function fechaLarga(iso: string | null): string | null {
 
 /**
  * Traduce la suscripcion a lo que se muestra en Mi ficha. Devuelve null cuando no hay nada que
- * decir (sin suscripcion todavia, o sin dato). Mientras el estado no este vigente la busqueda
- * esconde la ficha (RN-S3-09), y el texto lo dice.
+ * decir (sin suscripcion todavia, o sin dato). Sin suscripcion vigente la ficha se sigue viendo
+ * (RN-S3-09, 30-dic-2026); lo que se pierde es la agenda en linea y las fotos desde la cuarta.
  */
 export function describirSuscripcion(s: Suscripcion | null): EstadoDeSuscripcion | null {
   if (s === null || s.estado === SIN_SUSCRIPCION) return null
 
   if (s.estado === 'Cancelada') {
-    return { texto: 'Suscripción cancelada: tu ficha no aparece en las búsquedas', alerta: true }
+    return { texto: 'Suscripción cancelada: quedaste en el plan gratis, sin agenda en línea y con hasta 3 fotos', alerta: true }
   }
   if (!s.vigente) {
-    return { texto: 'Suscripción vencida: tu ficha no aparece en las búsquedas', alerta: true }
+    return { texto: 'Suscripción vencida: quedaste en el plan gratis, sin agenda en línea y con hasta 3 fotos', alerta: true }
   }
   if (s.enPrueba) {
     const n = s.diasRestantes

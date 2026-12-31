@@ -34,6 +34,12 @@ public class FilaDeBusqueda
     /// <summary>El kilometro entero que se muestra, calculado por la base. Nulo sin punto.</summary>
     public int? Tramo { get; set; }
 
+    /// <summary>
+    /// Tiene un plan pagado vigente: aparece antes en «recomendados», y la pantalla LO DICE con la
+    /// etiqueta «Destacado» (decision de Pablo, 30-dic-2026).
+    /// </summary>
+    public bool Destacado { get; set; }
+
     public bool TieneVerificada { get; set; }
 
     /// <summary>

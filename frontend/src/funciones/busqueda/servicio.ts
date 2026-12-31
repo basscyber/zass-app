@@ -154,6 +154,8 @@ export interface ResultadoDeTexto {
   totalResenas: number
   /** El servicio mas barato que ofrece, en pesos, si puso precio. */
   precioDesde: number | null
+  /** Tiene un plan pagado y por eso sale antes: la pantalla SIEMPRE lo dice. Una API vieja no lo manda. */
+  destacado?: boolean
 }
 
 export interface PaginaDeTexto {

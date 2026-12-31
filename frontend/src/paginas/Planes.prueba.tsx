@@ -314,6 +314,16 @@ describe('Planes', () => {
     expect(document.body.textContent).not.toMatch(/Verificación prioritaria/)
   })
 
+  it('aparecer primero es del plan pagado, y dice que lleva la etiqueta «Destacado»', async () => {
+    pintar()
+    const gratis = await screen.findByRole('region', { name: 'Gratis' })
+    const profesional = screen.getByRole('region', { name: 'ZASS! Profesional' })
+    const texto = 'Apareces primero, con la etiqueta «Destacado»'
+
+    expect(within(gratis).getByText(texto).closest('li')?.textContent).toMatch(/^No incluye/)
+    expect(within(profesional).getByText(texto).closest('li')?.textContent).toMatch(/^Incluye/)
+  })
+
   it('sin cupos el plan fundador aparece cerrado y SIN botón', async () => {
     cupos = 0
     pintar(sesion('dentro', ['prestador']))

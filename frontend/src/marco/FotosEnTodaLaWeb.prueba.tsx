@@ -78,7 +78,7 @@ describe('JQ-15: las sugerencias de la barra muestran la foto', () => {
     vi.stubGlobal('fetch', vi.fn(async (ruta: string) => {
       if (ruta.startsWith('/api/catalogo/buscar')) return json({ rubros: [], servicios: [] })
       if (ruta.startsWith('/api/buscar')) return json({
-        resultados: [persona('rosa-millan', 'Rosa Millán', FOTO), persona('raul-ruiz', 'Raúl Ruiz', null)],
+        resultados: [{ ...persona('rosa-millan', 'Rosa Millán', FOTO), destacado: true }, persona('raul-ruiz', 'Raúl Ruiz', null)],
         total: 2, pagina: 1, hayMas: false, ordenAplicado: 'Relevancia',
       })
       return json([])
@@ -93,5 +93,9 @@ describe('JQ-15: las sugerencias de la barra muestran la foto', () => {
     const raul = within(lista).getByText('Raúl Ruiz').closest('[role="option"]')!
     expect(raul.querySelector('img')).toBeNull()
     expect(raul.querySelector('.monograma')).toHaveTextContent('RR')
+
+    // Las sugerencias traen el mismo orden que la búsqueda: quien sale antes porque paga, lo dice.
+    expect(rosa).toHaveTextContent('Destacado')
+    expect(raul).not.toHaveTextContent('Destacado')
   })
 })

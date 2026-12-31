@@ -19,7 +19,7 @@ namespace Zass.Infraestructura.Datos.Repositorios;
 /// <b>La suscripcion NO filtra</b> (RN-S3-09, 30-dic-2026): aparecer es gratis. Hasta entonces
 /// habia aqui un cuarto filtro que escondia a quien no pagaba.
 ///
-/// <b>El orden.</b> Verificado primero, luego reputacion PUBLICA, luego numero de resenas,
+/// <b>El orden.</b> Destacado (plan pagado) primero, luego verificado, luego reputacion PUBLICA, luego numero de resenas,
 /// luego el identificador. Y por distancia, el TRAMO que se muestra y no los metros
 /// exactos (ver <see cref="IRepositorioBusqueda"/>). La reputacion que ordena es
 /// <c>reputacion_orden</c>, que vale -1 con menos de 3 resenas (RN-S5-11): ordenar por el
@@ -40,6 +40,7 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
         // primera pagina: hay una sola consulta y no dos textos que se desincronicen.
         var hayCursor = desde is not null;
         var cTramo = desde?.Tramo ?? -1;
+        var cDestacado = desde is { Destacado: true } ? 1 : 0;
         var cVerificada = desde is { Verificada: true } ? 1 : 0;
         var cReputacion = desde?.Reputacion ?? -1m;
         var cResenas = desde?.Resenas ?? -1;
@@ -71,13 +72,9 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                           -- Sello vigente: Credencial.TieneSelloVigente (auditoría 22-nov-2026).
                           AND (cr.vence_en IS NULL OR cr.vence_en >= {hoy})
                     )
-                    -- El sello es de quien paga (30-dic-2026): ServicioSuscripciones.IncluyeSelloAsync.
-                    AND EXISTS (
-                        SELECT 1 FROM suscripciones su JOIN planes pl ON pl.id = su.plan_id
-                        WHERE su.perfil_prestador_id = p.id
-                          AND su.estado IN ('Prueba', 'Activa') AND su.vigente_hasta > {c.Ahora}
-                          AND pl.precio_mensual > 0
-                    )                                           AS tiene_verificada,
+                    -- El sello es de quien paga (30-dic-2026).
+                    AND pago.vigente                            AS tiene_verificada,
+                    pago.vigente                                AS destacado,
                     d.metros                                    AS metros,
                     tramo_de_distancia(d.metros)                AS tramo
                 FROM perfiles_prestador p
@@ -85,6 +82,15 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                 LEFT JOIN coberturas cpp
                      ON cpp.perfil_prestador_id = p.id AND cpp.es_principal
                 LEFT JOIN zonas zp ON zp.id = cpp.zona_id
+                -- Un plan que se paga, vigente: ServicioSuscripciones.IncluyeSelloAsync.
+                CROSS JOIN LATERAL (
+                    SELECT EXISTS (
+                        SELECT 1 FROM suscripciones su JOIN planes pl ON pl.id = su.plan_id
+                        WHERE su.perfil_prestador_id = p.id
+                          AND su.estado IN ('Prueba', 'Activa') AND su.vigente_hasta > {c.Ahora}
+                          AND pl.precio_mensual > 0
+                    ) AS vigente
+                ) pago
                 -- Sin punto exacto se mide al centro de su zona principal, que es lo que
                 -- manda el flujo 4B.4 de CU-03 para quien publico sin direccion
                 -- geocodificada. Hoy son todos, porque N-08 no existe.
@@ -127,19 +133,21 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
               AND ({c.CalificacionMinima}::numeric IS NULL
                    OR (total_resenas >= 3
                        AND promedio_calificacion >= {c.CalificacionMinima}))
-              -- Keyset sobre (tramo ASC, verificado DESC, reputacion DESC, resenas DESC,
+              -- Keyset sobre (tramo ASC, destacado DESC, verificado DESC, reputacion DESC, resenas DESC,
               -- id ASC). Lo que viene DESPUES de la ultima fila servida, comparando la
               -- tupla entera: con las columnas DESC, "despues" significa "menor".
               AND (NOT {hayCursor}
                    OR tramo > {cTramo}
                    OR (tramo = {cTramo} AND (
-                         tiene_verificada::int < {cVerificada}
-                      OR (tiene_verificada::int = {cVerificada} AND (
-                            reputacion_orden < {cReputacion}
-                         OR (reputacion_orden = {cReputacion} AND (
-                               total_resenas < {cResenas}
-                            OR (total_resenas = {cResenas} AND id > {cId}))))))))
-            ORDER BY tramo, tiene_verificada DESC, reputacion_orden DESC,
+                         destacado::int < {cDestacado}
+                      OR (destacado::int = {cDestacado} AND (
+                            tiene_verificada::int < {cVerificada}
+                         OR (tiene_verificada::int = {cVerificada} AND (
+                               reputacion_orden < {cReputacion}
+                            OR (reputacion_orden = {cReputacion} AND (
+                                  total_resenas < {cResenas}
+                               OR (total_resenas = {cResenas} AND id > {cId}))))))))))
+            ORDER BY tramo, destacado DESC, tiene_verificada DESC, reputacion_orden DESC,
                      total_resenas DESC, id
             LIMIT {c.Limite}
             """).AsNoTracking().ToListAsync(ct);
@@ -344,13 +352,9 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                           -- Sello vigente: Credencial.TieneSelloVigente (auditoría 22-nov-2026).
                           AND (cr.vence_en IS NULL OR cr.vence_en >= {hoy})
                     )
-                    -- El sello es de quien paga (30-dic-2026): ServicioSuscripciones.IncluyeSelloAsync.
-                    AND EXISTS (
-                        SELECT 1 FROM suscripciones su JOIN planes pl ON pl.id = su.plan_id
-                        WHERE su.perfil_prestador_id = p.id
-                          AND su.estado IN ('Prueba', 'Activa') AND su.vigente_hasta > {c.Ahora}
-                          AND pl.precio_mensual > 0
-                    )                                           AS tiene_verificada,
+                    -- El sello es de quien paga (30-dic-2026).
+                    AND pago.vigente                            AS tiene_verificada,
+                    pago.vigente                                AS destacado,
                     p.promedio_calificacion                     AS promedio_calificacion,
                     CASE WHEN p.total_resenas >= 3
                          THEN COALESCE(p.promedio_calificacion, -1)
@@ -366,6 +370,15 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                 LEFT JOIN coberturas cpp
                      ON cpp.perfil_prestador_id = p.id AND cpp.es_principal
                 LEFT JOIN zonas zp ON zp.id = cpp.zona_id
+                -- Un plan que se paga, vigente: ServicioSuscripciones.IncluyeSelloAsync.
+                CROSS JOIN LATERAL (
+                    SELECT EXISTS (
+                        SELECT 1 FROM suscripciones su JOIN planes pl ON pl.id = su.plan_id
+                        WHERE su.perfil_prestador_id = p.id
+                          AND su.estado IN ('Prueba', 'Activa') AND su.vigente_hasta > {c.Ahora}
+                          AND pl.precio_mensual > 0
+                    ) AS vigente
+                ) pago
                 CROSS JOIN LATERAL (
                     SELECT ST_Distance(
                         COALESCE(
@@ -388,7 +401,7 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                   AND (cardinality({c.Grupos}::int[]) = 0 OR p.id IN (SELECT id FROM coincide))
             )
             SELECT id, slug, nombre_publico, descripcion, url_foto, rubro_nombre, zona_principal,
-                   metros, tramo, tiene_verificada, promedio_calificacion, reputacion_orden,
+                   metros, tramo, destacado, tiene_verificada, promedio_calificacion, reputacion_orden,
                    total_resenas, precio_desde,
                    COUNT(*) OVER () AS total_filas
             FROM base
@@ -407,8 +420,10 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                 CASE WHEN {c.Orden}::text = 'cercania'    THEN tramo        END ASC  NULLS LAST,
                 CASE WHEN {c.Orden}::text = 'precio_asc'  THEN precio_desde END ASC  NULLS LAST,
                 CASE WHEN {c.Orden}::text = 'precio_desc' THEN precio_desde END DESC NULLS LAST,
-                -- El resto es «recomendados», y tambien desempata a los demas: con sello primero,
+                -- El resto es «recomendados», y tambien desempata a los demas: destacado
+                -- (plan pagado, y la pantalla lo dice) primero, luego con sello,
                 -- luego la reputacion publica, luego cuantas resenas, luego lo mas cerca.
+                destacado DESC,
                 tiene_verificada DESC,
                 reputacion_orden DESC,
                 total_resenas DESC,
@@ -422,6 +437,7 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
         CriteriosDeConsulta c, PosicionDeBusqueda? desde, CancellationToken ct = default)
     {
         var hayCursor = desde is not null;
+        var cDestacado = desde is { Destacado: true } ? 1 : 0;
         var cVerificada = desde is { Verificada: true } ? 1 : 0;
         var cReputacion = desde?.Reputacion ?? -1m;
         var cResenas = desde?.Resenas ?? -1;
@@ -450,19 +466,24 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                           -- Sello vigente: Credencial.TieneSelloVigente (auditoría 22-nov-2026).
                           AND (cr.vence_en IS NULL OR cr.vence_en >= {hoy})
                     )
-                    -- El sello es de quien paga (30-dic-2026): ServicioSuscripciones.IncluyeSelloAsync.
-                    AND EXISTS (
-                        SELECT 1 FROM suscripciones su JOIN planes pl ON pl.id = su.plan_id
-                        WHERE su.perfil_prestador_id = p.id
-                          AND su.estado IN ('Prueba', 'Activa') AND su.vigente_hasta > {c.Ahora}
-                          AND pl.precio_mensual > 0
-                    )                                           AS tiene_verificada,
+                    -- El sello es de quien paga (30-dic-2026).
+                    AND pago.vigente                            AS tiene_verificada,
+                    pago.vigente                                AS destacado,
                     NULL::double precision                      AS metros,
                     NULL::integer                               AS tramo
                 FROM perfiles_prestador p
                 LEFT JOIN coberturas cpp
                      ON cpp.perfil_prestador_id = p.id AND cpp.es_principal
                 LEFT JOIN zonas zp ON zp.id = cpp.zona_id
+                -- Un plan que se paga, vigente: ServicioSuscripciones.IncluyeSelloAsync.
+                CROSS JOIN LATERAL (
+                    SELECT EXISTS (
+                        SELECT 1 FROM suscripciones su JOIN planes pl ON pl.id = su.plan_id
+                        WHERE su.perfil_prestador_id = p.id
+                          AND su.estado IN ('Prueba', 'Activa') AND su.vigente_hasta > {c.Ahora}
+                          AND pl.precio_mensual > 0
+                    ) AS vigente
+                ) pago
                 WHERE p.estado = 'Publicado'
                   AND p.rubro_id = {c.RubroId}
                   AND EXISTS (
@@ -483,13 +504,15 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                    OR (total_resenas >= 3
                        AND promedio_calificacion >= {c.CalificacionMinima}))
               AND (NOT {hayCursor}
-                   OR tiene_verificada::int < {cVerificada}
-                   OR (tiene_verificada::int = {cVerificada} AND (
-                         reputacion_orden < {cReputacion}
-                      OR (reputacion_orden = {cReputacion} AND (
-                            total_resenas < {cResenas}
-                         OR (total_resenas = {cResenas} AND id > {cId}))))))
-            ORDER BY tiene_verificada DESC, reputacion_orden DESC, total_resenas DESC, id
+                   OR destacado::int < {cDestacado}
+                   OR (destacado::int = {cDestacado} AND (
+                         tiene_verificada::int < {cVerificada}
+                      OR (tiene_verificada::int = {cVerificada} AND (
+                            reputacion_orden < {cReputacion}
+                         OR (reputacion_orden = {cReputacion} AND (
+                               total_resenas < {cResenas}
+                            OR (total_resenas = {cResenas} AND id > {cId}))))))))
+            ORDER BY destacado DESC, tiene_verificada DESC, reputacion_orden DESC, total_resenas DESC, id
             LIMIT {c.Limite}
             """).AsNoTracking().ToListAsync(ct);
     }

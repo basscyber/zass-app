@@ -360,6 +360,12 @@ export function PaginaBuscar() {
                 <strong>{titulo}</strong> · {personas(actual.total)}
                 {' · '}{ORDENES.find((o) => o.valor === actual.ordenAplicado)?.texto.toLowerCase()}
               </h2>
+              {/* Texto PROPUESTO: lo aprueba Pablo. Solo si hay alguien a quien se refiera. */}
+              {actual.resultados.some((r) => r.destacado) && (
+                <p className="letra-chica">
+                  «Destacado» es quien tiene un plan pagado. Aparece primero en «Más recomendados»; en los demás órdenes solo desempata.
+                </p>
+              )}
               <ul className="tarjetas-rejilla" aria-label="Resultados de la búsqueda">
                 {actual.resultados.map((r) => (
                   <li key={r.perfilId}>
@@ -371,6 +377,7 @@ export function PaginaBuscar() {
                       distancia: r.distancia,
                       precioDesde: r.precioDesde,
                       verificada: r.tieneCredencialVerificada,
+                      destacado: r.destacado,
                       detalle: r.totalResenas > 0 ? reputacion(r.promedioCalificacion, r.totalResenas) : null,
                       descripcion: r.descripcion,
                       foto: r.urlFoto,

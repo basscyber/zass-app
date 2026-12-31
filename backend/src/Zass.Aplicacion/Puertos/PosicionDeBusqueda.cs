@@ -17,4 +17,4 @@ namespace Zass.Aplicacion.Puertos;
 /// `Tramo` es nulo en la busqueda por zona, que no ordena por distancia.
 /// </summary>
 public sealed record PosicionDeBusqueda(
-    int? Tramo, bool Verificada, decimal Reputacion, int Resenas, Guid Id);
+    int? Tramo, bool Destacado, bool Verificada, decimal Reputacion, int Resenas, Guid Id);

@@ -36,6 +36,7 @@ interface Caracteristica { texto: string, incluida: boolean }
 
 /** Lo muestra quien paga (Pablo, 30-dic-2026), y exige igual que la revisión apruebe los documentos. */
 const SELLO = 'Sello Verificado, si aprobamos tus documentos'
+const PRIMERO = 'Apareces primero, con la etiqueta «Destacado»'
 
 /**
  * JQ-17. Lo que incluye un plan, LEÍDO de lo que manda la API: si mañana cambia, la pantalla lo
@@ -47,6 +48,7 @@ function caracteristicasDe(plan: Plan): Caracteristica[] {
     { texto: `Hasta ${plan.maxServicios} servicios en tu ficha`, incluida: true },
     { texto: tarjetas, incluida: true },
     { texto: 'Agenda en línea y reseñas', incluida: true },
+    { texto: PRIMERO, incluida: true },
     { texto: SELLO, incluida: true },
     { texto: 'Estadísticas de tu ficha', incluida: plan.permiteEstadisticas },
     {
@@ -66,6 +68,7 @@ const GRATIS: Caracteristica[] = [
   { texto: 'Apareces en las búsquedas y te contactan directo', incluida: true },
   { texto: 'Hasta 3 fotos de tus trabajos', incluida: true },
   { texto: 'Agenda en línea', incluida: false },
+  { texto: PRIMERO, incluida: false },
   { texto: SELLO, incluida: false },
   { texto: 'Estadísticas de tu ficha', incluida: false },
 ]
@@ -84,6 +87,7 @@ const EQUIPO_PROXIMAMENTE = {
     { texto: 'Hasta 10 tarjetas NFC', incluida: true },
     { texto: 'Hasta 5 profesionales con su propia ficha y agenda', incluida: true },
     { texto: 'Agenda en línea y reseñas', incluida: true },
+    { texto: PRIMERO, incluida: true },
     { texto: SELLO, incluida: true },
     { texto: 'Estadísticas de tu ficha', incluida: true },
     { texto: 'Fotos de tus trabajos', incluida: true },

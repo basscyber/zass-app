@@ -31,6 +31,10 @@ namespace Zass.Infraestructura.Datos.Migraciones
                         .HasColumnType("text")
                         .HasColumnName("descripcion");
 
+                    b.Property<bool>("Destacado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("destacado");
+
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
@@ -91,6 +95,10 @@ namespace Zass.Infraestructura.Datos.Migraciones
                     b.Property<string>("Descripcion")
                         .HasColumnType("text")
                         .HasColumnName("descripcion");
+
+                    b.Property<bool>("Destacado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("destacado");
 
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")

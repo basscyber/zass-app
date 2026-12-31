@@ -76,9 +76,10 @@ public class BusquedaPruebas
     private FilaDeBusqueda UnaFila(
         string nombre = "Estudio Espinoza", double? metros = 3_400,
         decimal? promedio = null, int resenas = 0, bool verificada = false,
-        Guid? id = null) =>
+        Guid? id = null, bool destacado = false) =>
         new()
         {
+            Destacado = destacado,
             Id = id ?? Guid.NewGuid(),
             Slug = "estudio-espinoza",
             NombrePublico = nombre,
@@ -400,7 +401,7 @@ public class BusquedaPruebas
     {
         var ultimaServida = Guid.NewGuid();
         for (var i = 0; i < 19; i++) _repo.Filas.Add(UnaFila(metros: 1_000 + i));
-        _repo.Filas.Add(UnaFila(metros: 5_500, promedio: 4.2m, resenas: 7, verificada: true, id: ultimaServida));   // la numero 20
+        _repo.Filas.Add(UnaFila(metros: 5_500, promedio: 4.2m, resenas: 7, verificada: true, id: ultimaServida, destacado: true));   // la numero 20
         _repo.Filas.Add(UnaFila(metros: 9_999));                      // la extra
 
         var primera = await _servicio.BuscarAsync(DesdeElPunto());
@@ -409,8 +410,21 @@ public class BusquedaPruebas
         // La posicion es la TUPLA entera por la que se ordena: con menos, un empate haria
         // que la pagina siguiente repitiera o se saltara a alguien.
         Assert.Equal(
-            new PosicionDeBusqueda(Tramo: 6, Verificada: true, Reputacion: 4.2m, Resenas: 7, Id: ultimaServida),
+            new PosicionDeBusqueda(Tramo: 6, Destacado: true, Verificada: true, Reputacion: 4.2m, Resenas: 7, Id: ultimaServida),
             _repo.UltimaPosicion);
+    }
+
+    /// <summary>Quien paga sale antes, y la respuesta lo dice: la etiqueta no puede faltar.</summary>
+    [Fact]
+    public async Task El_resultado_dice_quien_es_destacado_y_quien_no()
+    {
+        _repo.Filas.Add(UnaFila(nombre: "Paga", destacado: true));
+        _repo.Filas.Add(UnaFila(nombre: "Gratis"));
+
+        var r = await _servicio.BuscarAsync(DesdeElPunto());
+
+        Assert.Equal(new[] { ("Paga", true), ("Gratis", false) },
+            r.Valor!.Resultados.Select(x => (x.NombrePublico, x.Destacado)));
     }
 
     [Fact]
@@ -418,14 +432,14 @@ public class BusquedaPruebas
     {
         var ultima = Guid.NewGuid();
         for (var i = 0; i < 19; i++) _repo.Filas.Add(UnaFila(promedio: 5m, resenas: 10));
-        _repo.Filas.Add(UnaFila(promedio: 4.2m, resenas: 7, id: ultima));
+        _repo.Filas.Add(UnaFila(promedio: 4.2m, resenas: 7, id: ultima, destacado: true));
         _repo.Filas.Add(UnaFila(promedio: 4.1m, resenas: 3));
 
         var primera = await _servicio.BuscarAsync(DesdeLaZona());
         await _servicio.BuscarAsync(DesdeLaZona(cursor: primera.Valor!.CursorSiguiente));
 
         Assert.Equal(
-            new PosicionDeBusqueda(Tramo: null, Verificada: false, Reputacion: 4.2m, Resenas: 7, Id: ultima),
+            new PosicionDeBusqueda(Tramo: null, Destacado: true, Verificada: false, Reputacion: 4.2m, Resenas: 7, Id: ultima),
             _repo.UltimaPosicion);
     }
 
@@ -497,10 +511,12 @@ public class BusquedaPruebas
     /// fila puede tener.
     /// </summary>
     [Theory]
-    [InlineData("r|7|4|3|{id}")]                      // verificado solo puede ser 0 o 1
-    [InlineData("r|1|no-es-un-numero|3|{id}")]
-    [InlineData("r|1|4|tres|{id}")]
-    [InlineData("r|1|4|3|no-es-un-guid")]
+    [InlineData("r|1|7|4|3|{id}")]                    // verificado solo puede ser 0 o 1
+    [InlineData("r|7|1|4|3|{id}")]                    // y destacado tambien
+    [InlineData("r|1|4|3|{id}")]                      // el cursor de antes, sin destacado
+    [InlineData("r|1|1|no-es-un-numero|3|{id}")]
+    [InlineData("r|1|1|4|tres|{id}")]
+    [InlineData("r|1|1|4|3|no-es-un-guid")]
     [InlineData("d|1|1|4|3|{id}")]                    // letra de distancia en una busqueda por zona
     public async Task Un_cursor_fabricado_a_mano_se_rechaza(string plantilla)
     {

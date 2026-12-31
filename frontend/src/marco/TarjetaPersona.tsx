@@ -17,6 +17,8 @@ export interface DatosDeTarjeta {
   precioDesde?: number | null
   descripcion?: string | null
   esTuPerfil?: boolean
+  /** Sale antes porque paga: se dice con esta etiqueta. */
+  destacado?: boolean
   /** JQ-9: la foto, si la persona subió una. Sin ella, sus iniciales. */
   foto?: string | null
 }
@@ -38,6 +40,7 @@ export function TarjetaPersona({ p }: { p: DatosDeTarjeta }) {
       </div>
 
       <div className="fila-etiquetas">
+        {p.destacado && <span className="dato">Destacado</span>}
         {p.verificada && <span className="sello"><Icono nombre="sello" />Verificado</span>}
         {p.esTuPerfil && <span className="dato">Este eres tú</span>}
         {/* La comuna va siempre, y primero: en Chile se decide por ella («atiende en Temuco»).

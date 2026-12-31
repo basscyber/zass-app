@@ -119,7 +119,9 @@ public sealed record ResultadoDeTexto(
     bool TieneCredencialVerificada,
     decimal? PromedioCalificacion,
     int TotalResenas,
-    int? PrecioDesde);
+    int? PrecioDesde,
+    /// <summary>Plan pagado vigente: sale antes en «recomendados», y se dice.</summary>
+    bool Destacado);
 
 public sealed record PaginaDeTexto(
     IReadOnlyList<ResultadoDeTexto> Resultados,
@@ -219,7 +221,9 @@ public sealed record ResultadoDeBusqueda(
     decimal? PromedioCalificacion,
     int TotalResenas,
     /// <summary>Flujo 4F de CU-08: un prestador que busca su rubro se ve, y sabe que es el.</summary>
-    bool EsTuPerfil);
+    bool EsTuPerfil,
+    /// <summary>Plan pagado vigente: sale antes, y quien lo muestre tiene que decirlo.</summary>
+    bool Destacado);
 
 /// <summary>
 /// La ficha publica completa. Igual que <see cref="ResultadoDeBusqueda"/>, lo que NO tiene

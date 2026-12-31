@@ -14,6 +14,7 @@ interface Opcion {
   /** JQ-15: la foto de la persona (JQ-9), si subió una. */
   foto?: string | null
   verificada?: boolean
+  destacado?: boolean
   icono?: NombreDeIcono
   alElegir: () => void
 }
@@ -83,6 +84,7 @@ export function BarraDeBusqueda({
         nombrePersona: p.nombrePublico,
         foto: p.urlFoto,
         verificada: p.tieneCredencialVerificada,
+        destacado: p.destacado,
         alElegir: () => { setAbierto(false); navegar(`/prestadores/${p.slug}`) },
       })
     }
@@ -193,6 +195,7 @@ export function BarraDeBusqueda({
                 <strong>{o.etiqueta}</strong>
                 {o.detalle && <small>{o.detalle}</small>}
               </span>
+              {o.destacado && <span className="dato">Destacado</span>}
               {o.verificada && <span className="sello"><Icono nombre="sello" />Verificado</span>}
             </li>
           ))}

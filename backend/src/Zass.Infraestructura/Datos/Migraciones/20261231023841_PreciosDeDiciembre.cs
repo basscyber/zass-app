@@ -36,7 +36,7 @@ namespace Zass.Infraestructura.Datos.Migraciones
                 keyColumn: "id",
                 keyValue: (short)4,
                 columns: new[] { "descripcion", "precio_mensual" },
-                values: new object[] { "Para quien vive de su trabajo: agenda en línea, estadísticas de tu ficha, fotos de tus trabajos, verificación prioritaria, hasta 15 servicios y 3 tarjetas.", 5990 });
+                values: new object[] { "Para quien vive de su trabajo: agenda en línea, sello Verificado, estadísticas de tu ficha, fotos de tus trabajos, hasta 15 servicios y 3 tarjetas.", 5990 });
 
             migrationBuilder.Sql(SqlPreciosDeDiciembre.PasarEsencialAProfesional);
             migrationBuilder.Sql(SqlPreciosDeDiciembre.ExtenderFundadores);

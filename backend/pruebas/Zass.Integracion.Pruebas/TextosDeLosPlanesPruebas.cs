@@ -64,7 +64,7 @@ public class TextosDeLosPlanesPruebas : IDisposable
             "Todo lo del plan Profesional a precio de lanzamiento, congelado mientras mantengas tu suscripción activa. Solo para las primeras 50 personas.",
             planes.Single(p => p.Id == 3).Descripcion);
         Assert.Equal(
-            "Para quien vive de su trabajo: agenda en línea, estadísticas de tu ficha, fotos de tus trabajos, verificación prioritaria, hasta 15 servicios y 3 tarjetas.",
+            "Para quien vive de su trabajo: agenda en línea, sello Verificado, estadísticas de tu ficha, fotos de tus trabajos, hasta 15 servicios y 3 tarjetas.",
             planes.Single(p => p.Id == 4).Descripcion);
         Assert.Equal(
             "Para estudios, consultas y talleres: hasta 5 profesionales, cada uno con todo lo del Profesional. Próximamente.",

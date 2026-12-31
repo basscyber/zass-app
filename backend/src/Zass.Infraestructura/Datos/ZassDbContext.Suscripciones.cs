@@ -91,7 +91,7 @@ public partial class ZassDbContext : DbContext
                     Id = 4,
                     Codigo = "profesional",
                     Nombre = "ZASS! Profesional",
-                    Descripcion = "Para quien vive de su trabajo: agenda en línea, estadísticas de tu ficha, fotos de tus trabajos, verificación prioritaria, hasta 15 servicios y 3 tarjetas.",
+                    Descripcion = "Para quien vive de su trabajo: agenda en línea, sello Verificado, estadísticas de tu ficha, fotos de tus trabajos, hasta 15 servicios y 3 tarjetas.",
                     PrecioMensual = 5990,
                     DiasPrueba = 0,
                     MaxServicios = 15,

@@ -6953,7 +6953,7 @@ namespace Zass.Infraestructura.Datos.Migraciones
                             Id = (short)4,
                             Activo = true,
                             Codigo = "profesional",
-                            Descripcion = "Para quien vive de su trabajo: agenda en línea, estadísticas de tu ficha, fotos de tus trabajos, verificación prioritaria, hasta 15 servicios y 3 tarjetas.",
+                            Descripcion = "Para quien vive de su trabajo: agenda en línea, sello Verificado, estadísticas de tu ficha, fotos de tus trabajos, hasta 15 servicios y 3 tarjetas.",
                             DiasPrueba = (short)0,
                             MaxFotosTrabajos = 12,
                             MaxServicios = 15,

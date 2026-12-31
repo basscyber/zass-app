@@ -89,7 +89,8 @@ public class BusquedaIntegracionPruebas : IDisposable
         double? latitud = null,
         double? longitud = null,
         string? nombre = null,
-        bool sinSuscripcion = false)
+        bool sinSuscripcion = false,
+        short? planId = null)
     {
         var ctx = _prueba.Ctx;
 
@@ -121,7 +122,8 @@ public class BusquedaIntegracionPruebas : IDisposable
         if (!sinSuscripcion) ctx.Suscripciones.Add(new Suscripcion
         {
             PerfilPrestadorId = perfil.Id,
-            PlanId = 1,
+            // El sello exige un plan pagado (30-dic-2026): quien lo pide lleva Profesional.
+            PlanId = planId ?? (conCredencialVerificada ? (short)4 : (short)1),
             Estado = estadoSuscripcion,
             IniciaEn = _reloj.Ahora.AddDays(-1),
             VigenteHasta = _reloj.Ahora.AddDays(diasDeVigencia),
@@ -381,6 +383,43 @@ public class BusquedaIntegracionPruebas : IDisposable
     }
 
     /// <summary>
+    /// Decisión de Pablo (30-dic-2026): el sello es de quien paga. En las CINCO consultas hace falta
+    /// la credencial aprobada Y un plan pagado vigente; los meses gratis del fundador cuentan, la
+    /// prueba de 30 días no. Sin sello la persona aparece igual, y «solo verificados» la deja fuera.
+    /// </summary>
+    [Theory]
+    [InlineData((short)4, EstadoSuscripcion.Activa, 25, true)]
+    [InlineData((short)3, EstadoSuscripcion.Prueba, 25, true)]
+    [InlineData((short)1, EstadoSuscripcion.Prueba, 25, false)]
+    [InlineData((short)4, EstadoSuscripcion.Activa, -1, false)]
+    [InlineData((short)4, EstadoSuscripcion.Vencida, 25, false)]
+    [InlineData((short)4, EstadoSuscripcion.Cancelada, 25, false)]
+    [InlineData((short)0, EstadoSuscripcion.Activa, 0, false)]   // 0: nunca tuvo suscripcion
+    public async Task El_sello_exige_un_plan_pagado_vigente_en_las_cinco_consultas(
+        short plan, EstadoSuscripcion estado, int dias, bool conSello)
+    {
+        var p = await UnPrestadorBuscableAsync(
+            conCredencialVerificada: true, estadoSuscripcion: estado, diasDeVigencia: dias,
+            sinSuscripcion: plan == 0, planId: plan);
+
+        // Todas juntas y no una por una: si una consulta se salta la regla, el mensaje dice cual.
+        var solo = Consulta(_reloj.Ahora, soloVerificados: true);
+        var visto = new Dictionary<string, bool>
+        {
+            ["distancia"] = (await BuscarDesdeLaPlazaAsync()).Single(f => f.Id == p.Id).TieneVerificada,
+            ["zona"] = (await _repo.PorZonaAsync(Consulta(_reloj.Ahora), null)).Single(f => f.Id == p.Id).TieneVerificada,
+            ["texto"] = (await TextoAsync(null, zona: Centro)).Single(f => f.Id == p.Id).TieneVerificada,
+            ["favoritos"] = (await _repo.TarjetasPorIdAsync(new[] { p.Id }, _reloj.Ahora)).Single().Verificada,
+            ["recientes"] = (await _repo.ResumenAsync(_reloj.Ahora, 50)).Recientes.Single(f => f.Slug == p.Slug).Verificada,
+            ["filtro distancia"] = (await BuscarDesdeLaPlazaAsync(solo)).Any(f => f.Id == p.Id),
+            ["filtro zona"] = (await _repo.PorZonaAsync(solo, null)).Any(f => f.Id == p.Id),
+            ["filtro texto"] = (await TextoAsync(null, zona: Centro, soloVerificados: true)).Any(f => f.Id == p.Id),
+        };
+
+        Assert.Equal("", string.Join(", ", visto.Where(v => v.Value != conSello).Select(v => v.Key)));
+    }
+
+    /// <summary>
     /// Auditoría 22-nov-2026, hallazgo 2: una credencial VERIFICADA con <c>vence_en</c> pasado no
     /// da sello ni pasa «solo verificados» en NINGUNA de las cinco consultas (distancia, zona,
     /// texto, favoritos y recién llegados), aunque el trabajo de CS-06 aún no la haya vencido. La
@@ -390,8 +429,8 @@ public class BusquedaIntegracionPruebas : IDisposable
     public async Task Una_verificada_pasada_de_fecha_no_da_sello_en_ninguna_consulta_y_la_que_vence_hoy_si()
     {
         var hoy = HoraDeChile.DiaLocal(_reloj.Ahora);
-        var vencida = await UnPrestadorBuscableAsync(nombre: "Sello vencido");
-        var vigente = await UnPrestadorBuscableAsync(nombre: "Sello de hoy");
+        var vencida = await UnPrestadorBuscableAsync(nombre: "Sello vencido", planId: 4);
+        var vigente = await UnPrestadorBuscableAsync(nombre: "Sello de hoy", planId: 4);
         foreach (var (perfil, vence) in new[] { (vencida, hoy.AddDays(-1)), (vigente, hoy) })
             _prueba.Ctx.Credenciales.Add(new Credencial
             {
@@ -405,7 +444,7 @@ public class BusquedaIntegracionPruebas : IDisposable
         var distancia = await BuscarDesdeLaPlazaAsync();
         var zona = await _repo.PorZonaAsync(Consulta(_reloj.Ahora), null);
         var texto = await TextoAsync(null, zona: Centro);
-        var tarjetas = await _repo.TarjetasPorIdAsync(ids, hoy);
+        var tarjetas = await _repo.TarjetasPorIdAsync(ids, _reloj.Ahora);
         var resumen = await _repo.ResumenAsync(_reloj.Ahora, 50);
 
         Assert.False(distancia.Single(f => f.Id == vencida.Id).TieneVerificada);

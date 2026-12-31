@@ -301,9 +301,17 @@ describe('Planes', () => {
     expect(screen.queryByText(/para siempre/)).toBeNull()
   })
 
-  it('JQ-17: dice que ningún plan compra un mejor lugar en la búsqueda', async () => {
+  it('el sello Verificado es del plan pagado, y no promete que pagar no influye en la búsqueda', async () => {
     pintar()
-    expect(await screen.findByText('Ningún plan compra un mejor lugar en la búsqueda.')).toBeTruthy()
+    const gratis = await screen.findByRole('region', { name: 'Gratis' })
+    const profesional = screen.getByRole('region', { name: 'ZASS! Profesional' })
+    const sello = 'Sello Verificado, si aprobamos tus documentos'
+
+    expect(within(gratis).getByText(sello).closest('li')?.textContent).toMatch(/^No incluye/)
+    expect(within(profesional).getByText(sello).closest('li')?.textContent).toMatch(/^Incluye/)
+    // Quien tiene sello sale antes: la frase vieja dejó de ser cierta.
+    expect(document.body.textContent).not.toMatch(/Ningún plan compra/)
+    expect(document.body.textContent).not.toMatch(/Verificación prioritaria/)
   })
 
   it('sin cupos el plan fundador aparece cerrado y SIN botón', async () => {

@@ -135,6 +135,9 @@ public class TrabajoDiarioCobraPruebas
         public Task<bool> EstaVigenteAsync(Guid perfilPrestadorId, CancellationToken ct = default) =>
             throw new NotSupportedException();
 
+        public Task<bool> IncluyeSelloAsync(Guid perfilPrestadorId, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyCollection<Guid>> VigentesEntreAsync(
             IReadOnlyCollection<Guid> perfilPrestadorIds, CancellationToken ct = default) =>
             throw new NotSupportedException();

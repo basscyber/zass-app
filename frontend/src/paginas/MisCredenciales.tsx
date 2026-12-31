@@ -167,6 +167,10 @@ export function MisCredenciales({
                     {[etiquetaDeTipo(c.tipo), c.entidad, c.obtenidaEn.slice(0, 4)].filter(Boolean).join(' · ')}
                   </small>
                   <span className={estado.sello ? 'sello' : 'dato'}>{estado.texto}</span>
+                  {c.estado === 'Verificada' && (
+                    // El sello es de quien paga (30-dic-2026). Texto PROPUESTO: lo aprueba Pablo.
+                    <small>El sello se muestra en tu ficha mientras tengas el plan Profesional o Fundador.</small>
+                  )}
                   {c.estado === 'Rechazada' && (
                     // Desde el 21-nov-2026 una rechazada no sale en la ficha pública: aquí se dice
                     // por qué y que no se ve. (Texto PROPUESTO: lo aprueba Pablo.)

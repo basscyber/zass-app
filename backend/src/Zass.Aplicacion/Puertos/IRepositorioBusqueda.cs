@@ -66,5 +66,5 @@ public interface IRepositorioBusqueda
     /// servicio las ordena). El promedio sale tal cual esta guardado: RN-S5-11 la aplica el servicio.
     /// </summary>
     Task<IReadOnlyList<TarjetaFila>> TarjetasPorIdAsync(
-        IReadOnlyList<Guid> perfilIds, DateOnly hoy, CancellationToken ct = default);
+        IReadOnlyList<Guid> perfilIds, DateTime ahora, CancellationToken ct = default);
 }

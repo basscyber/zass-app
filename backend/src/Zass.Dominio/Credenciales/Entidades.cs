@@ -87,7 +87,10 @@ public class Credencial
     /// </summary>
     public string EtiquetaPublica(DateOnly hoy) => TieneSelloVigente(hoy)
         ? "Verificada"
-        : "Declarada por el usuario";
+        : EtiquetaDeclarada;
+
+    /// <summary>Lo que el publico lee en toda credencial sin sello.</summary>
+    public const string EtiquetaDeclarada = "Declarada por el usuario";
 
     /// <summary>
     /// Una credencial "sin documentos" está en revisión sin respaldo en la plataforma: el

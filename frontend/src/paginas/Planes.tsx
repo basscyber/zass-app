@@ -34,6 +34,9 @@ const CODIGO_EQUIPO = 'equipo'
 
 interface Caracteristica { texto: string, incluida: boolean }
 
+/** Lo muestra quien paga (Pablo, 30-dic-2026), y exige igual que la revisión apruebe los documentos. */
+const SELLO = 'Sello Verificado, si aprobamos tus documentos'
+
 /**
  * JQ-17. Lo que incluye un plan, LEÍDO de lo que manda la API: si mañana cambia, la pantalla lo
  * muestra sin tocar nada aquí.
@@ -44,7 +47,7 @@ function caracteristicasDe(plan: Plan): Caracteristica[] {
     { texto: `Hasta ${plan.maxServicios} servicios en tu ficha`, incluida: true },
     { texto: tarjetas, incluida: true },
     { texto: 'Agenda en línea y reseñas', incluida: true },
-    { texto: 'Credenciales verificadas', incluida: plan.permiteCredenciales },
+    { texto: SELLO, incluida: true },
     { texto: 'Estadísticas de tu ficha', incluida: plan.permiteEstadisticas },
     {
       texto: plan.maxFotosTrabajos > 0
@@ -52,7 +55,6 @@ function caracteristicasDe(plan: Plan): Caracteristica[] {
         : 'Fotos de tus trabajos',
       incluida: plan.maxFotosTrabajos > 0,
     },
-    { texto: 'Verificación prioritaria', incluida: plan.verificacionPrioritaria },
   ]
 }
 
@@ -64,6 +66,7 @@ const GRATIS: Caracteristica[] = [
   { texto: 'Apareces en las búsquedas y te contactan directo', incluida: true },
   { texto: 'Hasta 3 fotos de tus trabajos', incluida: true },
   { texto: 'Agenda en línea', incluida: false },
+  { texto: SELLO, incluida: false },
   { texto: 'Estadísticas de tu ficha', incluida: false },
 ]
 
@@ -81,10 +84,9 @@ const EQUIPO_PROXIMAMENTE = {
     { texto: 'Hasta 10 tarjetas NFC', incluida: true },
     { texto: 'Hasta 5 profesionales con su propia ficha y agenda', incluida: true },
     { texto: 'Agenda en línea y reseñas', incluida: true },
-    { texto: 'Credenciales verificadas', incluida: true },
+    { texto: SELLO, incluida: true },
     { texto: 'Estadísticas de tu ficha', incluida: true },
     { texto: 'Fotos de tus trabajos', incluida: true },
-    { texto: 'Verificación prioritaria', incluida: true },
   ] satisfies Caracteristica[],
 }
 
@@ -632,8 +634,6 @@ export function Planes() {
           )}
         </section>
       )}
-
-      <p className="planes-promesa">Ningún plan compra un mejor lugar en la búsqueda.</p>
 
       <footer className="planes-pie">
         <p>

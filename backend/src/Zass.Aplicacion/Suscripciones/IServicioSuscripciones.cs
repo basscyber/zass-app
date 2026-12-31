@@ -15,6 +15,13 @@ public interface IServicioSuscripciones
     Task<bool> EstaVigenteAsync(Guid perfilPrestadorId, CancellationToken ct = default);
 
     /// <summary>
+    /// Si su plan de hoy incluye mostrar el sello «Verificada» (decision de Pablo, 30-dic-2026): un
+    /// plan que se paga, vigente. Los meses gratis del fundador cuentan; la prueba de 30 dias no.
+    /// La busqueda aplica la misma regla en SQL (RepositorioBusqueda).
+    /// </summary>
+    Task<bool> IncluyeSelloAsync(Guid perfilPrestadorId, CancellationToken ct = default);
+
+    /// <summary>
     /// Varios de una vez, en UNA consulta.
     ///
     /// No es una comodidad: preguntar <see cref="EstaVigenteAsync"/> por cada resultado

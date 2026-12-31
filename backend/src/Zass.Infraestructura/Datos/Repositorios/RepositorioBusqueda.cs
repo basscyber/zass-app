@@ -70,6 +70,13 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                           AND cr.estado = 'Verificada'
                           -- Sello vigente: Credencial.TieneSelloVigente (auditoría 22-nov-2026).
                           AND (cr.vence_en IS NULL OR cr.vence_en >= {hoy})
+                    )
+                    -- El sello es de quien paga (30-dic-2026): ServicioSuscripciones.IncluyeSelloAsync.
+                    AND EXISTS (
+                        SELECT 1 FROM suscripciones su JOIN planes pl ON pl.id = su.plan_id
+                        WHERE su.perfil_prestador_id = p.id
+                          AND su.estado IN ('Prueba', 'Activa') AND su.vigente_hasta > {c.Ahora}
+                          AND pl.precio_mensual > 0
                     )                                           AS tiene_verificada,
                     d.metros                                    AS metros,
                     tramo_de_distancia(d.metros)                AS tramo
@@ -147,6 +154,8 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
         DateTime ahora, int recientes, CancellationToken ct = default)
     {
         var hoy = Zass.Dominio.Comun.HoraDeChile.DiaLocal(ahora);
+        // El sello es de quien paga (30-dic-2026): ServicioSuscripciones.IncluyeSelloAsync.
+        var conSello = ConPlanPagado(ahora);
         var visibles = _ctx.PerfilesPrestador.Where(p =>
             p.Estado == Zass.Dominio.Comun.EstadoPerfil.Publicado);
 
@@ -203,22 +212,34 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                     cr.PerfilPrestadorId == p.Id
                     && cr.Estado == Zass.Dominio.Comun.EstadoCredencial.Verificada
                     // Credencial.TieneSelloVigente (auditoría 22-nov-2026).
-                    && (cr.VenceEn == null || cr.VenceEn >= hoy)),
+                    && (cr.VenceEn == null || cr.VenceEn >= hoy))
+                    && conSello.Contains(p.Id),
                 p.UrlFoto))   // JQ-15: la foto publica de JQ-9
             .ToListAsync(ct);
 
         return new ResumenCrudo(total, porZona, porRubro, recientesFilas, porRegion);
     }
 
+    /// <summary>Quienes tienen hoy un plan que se paga. Los meses gratis del fundador cuentan.</summary>
+    private IQueryable<Guid> ConPlanPagado(DateTime ahora) =>
+        _ctx.Suscripciones
+            .Where(s => (s.Estado == Zass.Dominio.Comun.EstadoSuscripcion.Prueba
+                         || s.Estado == Zass.Dominio.Comun.EstadoSuscripcion.Activa)
+                        && s.VigenteHasta > ahora && s.Plan!.PrecioMensual > 0)
+            .Select(s => s.PerfilPrestadorId);
+
     /// <summary>
     /// CS-08. LINQ y no SQL: no hay distancia que medir. La etiqueta de la zona principal es la
     /// misma que la de los recien llegados («Barrio, Comuna» o la comuna sola).
     /// </summary>
     public async Task<IReadOnlyList<TarjetaFila>> TarjetasPorIdAsync(
-        IReadOnlyList<Guid> perfilIds, DateOnly hoy, CancellationToken ct = default)
+        IReadOnlyList<Guid> perfilIds, DateTime ahora, CancellationToken ct = default)
     {
+        var hoy = Zass.Dominio.Comun.HoraDeChile.DiaLocal(ahora);
         if (perfilIds.Count == 0) return Array.Empty<TarjetaFila>();
         var ids = perfilIds.ToArray();
+        // El sello es de quien paga (30-dic-2026): ServicioSuscripciones.IncluyeSelloAsync.
+        var conSello = ConPlanPagado(ahora);
 
         return await _ctx.PerfilesPrestador.AsNoTracking()
             .Where(p => ids.Contains(p.Id) && p.Estado == Zass.Dominio.Comun.EstadoPerfil.Publicado)
@@ -237,7 +258,8 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                     cr.PerfilPrestadorId == p.Id
                     && cr.Estado == Zass.Dominio.Comun.EstadoCredencial.Verificada
                     // Credencial.TieneSelloVigente (auditoría 22-nov-2026).
-                    && (cr.VenceEn == null || cr.VenceEn >= hoy)),
+                    && (cr.VenceEn == null || cr.VenceEn >= hoy))
+                    && conSello.Contains(p.Id),
                 p.PromedioCalificacion,
                 p.TotalResenas))
             .ToListAsync(ct);
@@ -321,6 +343,13 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                         WHERE cr.perfil_prestador_id = p.id AND cr.estado = 'Verificada'
                           -- Sello vigente: Credencial.TieneSelloVigente (auditoría 22-nov-2026).
                           AND (cr.vence_en IS NULL OR cr.vence_en >= {hoy})
+                    )
+                    -- El sello es de quien paga (30-dic-2026): ServicioSuscripciones.IncluyeSelloAsync.
+                    AND EXISTS (
+                        SELECT 1 FROM suscripciones su JOIN planes pl ON pl.id = su.plan_id
+                        WHERE su.perfil_prestador_id = p.id
+                          AND su.estado IN ('Prueba', 'Activa') AND su.vigente_hasta > {c.Ahora}
+                          AND pl.precio_mensual > 0
                     )                                           AS tiene_verificada,
                     p.promedio_calificacion                     AS promedio_calificacion,
                     CASE WHEN p.total_resenas >= 3
@@ -420,6 +449,13 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                           AND cr.estado = 'Verificada'
                           -- Sello vigente: Credencial.TieneSelloVigente (auditoría 22-nov-2026).
                           AND (cr.vence_en IS NULL OR cr.vence_en >= {hoy})
+                    )
+                    -- El sello es de quien paga (30-dic-2026): ServicioSuscripciones.IncluyeSelloAsync.
+                    AND EXISTS (
+                        SELECT 1 FROM suscripciones su JOIN planes pl ON pl.id = su.plan_id
+                        WHERE su.perfil_prestador_id = p.id
+                          AND su.estado IN ('Prueba', 'Activa') AND su.vigente_hasta > {c.Ahora}
+                          AND pl.precio_mensual > 0
                     )                                           AS tiene_verificada,
                     NULL::double precision                      AS metros,
                     NULL::integer                               AS tramo

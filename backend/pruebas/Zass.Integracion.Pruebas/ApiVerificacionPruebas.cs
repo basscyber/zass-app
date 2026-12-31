@@ -226,8 +226,17 @@ public partial class ApiPruebas
         // Ya no está en ninguna cola.
         Assert.False(EstaEnCola(await ColaAsync(), id));
 
-        // El público: «Verificada», y NADA interno por los bytes.
+        // Sin plan pagado (30-dic-2026) la credencial aprobada sigue saliendo como declarada.
         using var visitante = UnVisitante();
+        var sinPagar = await (await visitante.GetAsync($"/api/prestadores/{slug}")).Content.ReadAsStringAsync();
+        Assert.Equal("Declarada por el usuario",
+            JsonDocument.Parse(sinPagar).RootElement.GetProperty("credenciales").EnumerateArray().Single().GetProperty("etiqueta").GetString());
+        using (var ctx = ContextoDePrueba.Crear())
+            Assert.Equal(1, await ctx.Suscripciones
+                .Where(s => ctx.PerfilesPrestador.Any(p => p.Id == s.PerfilPrestadorId && p.Slug == slug))
+                .ExecuteUpdateAsync(u => u.SetProperty(s => s.PlanId, (short)4)));
+
+        // El público: «Verificada», y NADA interno por los bytes.
         var texto = await (await visitante.GetAsync($"/api/prestadores/{slug}")).Content.ReadAsStringAsync();
         var publica = JsonDocument.Parse(texto).RootElement.GetProperty("credenciales").EnumerateArray().Single();
         Assert.Equal("Verificada", publica.GetProperty("etiqueta").GetString());

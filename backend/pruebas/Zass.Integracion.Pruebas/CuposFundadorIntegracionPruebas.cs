@@ -188,18 +188,18 @@ public class CuposFundadorIntegracionPruebas : IDisposable
     // ------------------------------------------------------------ Sembrado
 
     [Fact]
-    public async Task Los_tres_planes_y_los_50_cupos_vinieron_con_el_esquema()
+    public async Task Los_planes_y_los_50_cupos_vinieron_con_el_esquema()
     {
         var planes = await _prueba.Ctx.Planes.AsNoTracking().ToListAsync();
 
         var prueba = planes.Single(p => p.Codigo == "prueba");
-        var mensual = planes.Single(p => p.Codigo == "mensual");
+        var profesional = planes.Single(p => p.Codigo == "profesional");
         var fundador = planes.Single(p => p.Codigo == "fundador");
         Assert.Equal(0, prueba.PrecioMensual);
         Assert.Equal(30, prueba.DiasPrueba);
-        Assert.Equal(7990, mensual.PrecioMensual);
-        Assert.Equal(0, mensual.DiasPrueba);
-        Assert.Equal(5990, fundador.PrecioMensual);
+        Assert.Equal(5990, profesional.PrecioMensual);
+        Assert.Equal(0, profesional.DiasPrueba);
+        Assert.Equal(3990, fundador.PrecioMensual);
         Assert.Equal(0, fundador.DiasPrueba);
 
         var cupos = await Cupos();

@@ -4,6 +4,7 @@ using Zass.Aplicacion.Suscripciones;
 using Zass.Dominio.Comun;
 using Zass.Dominio.Identidad;
 using Zass.Dominio.Suscripciones;
+using Zass.Infraestructura.Datos.Migraciones;
 using Zass.Infraestructura.Datos.Repositorios;
 using Zass.Infraestructura.Seguridad;
 
@@ -119,6 +120,63 @@ public class SuscripcionesIntegracionPruebas : IDisposable
         Assert.Equal(3, planes["fundador"].MaxTarjetas);
         Assert.Equal(3, planes["profesional"].MaxTarjetas);
         Assert.Equal(10, planes["equipo"].MaxTarjetas);
+    }
+
+    // ------------------------------------------------------- Los datos de PreciosDeDiciembre
+
+    /// <summary>
+    /// El mes gratis de los fundadores llega hasta el 8 de abril de 2027 inclusive, en hora de
+    /// Chile (UTC-4 ese dia). A quien ya tenia una fecha mas lejana no se le quita nada, y a
+    /// quien paga, vencio o esta en la prueba comun no se le regala nada.
+    /// </summary>
+    [Theory]
+    [InlineData((short)3, EstadoSuscripcion.Prueba, "2027-02-23T15:00:00Z", "2027-04-09T03:59:59Z")]
+    [InlineData((short)3, EstadoSuscripcion.Prueba, "2027-05-01T15:00:00Z", "2027-05-01T15:00:00Z")]
+    [InlineData((short)3, EstadoSuscripcion.Activa, "2027-02-23T15:00:00Z", "2027-02-23T15:00:00Z")]
+    [InlineData((short)3, EstadoSuscripcion.Vencida, "2027-02-23T15:00:00Z", "2027-02-23T15:00:00Z")]
+    [InlineData((short)1, EstadoSuscripcion.Prueba, "2027-02-23T15:00:00Z", "2027-02-23T15:00:00Z")]
+    public async Task La_extension_alcanza_solo_a_los_fundadores_en_su_mes_gratis(
+        short plan, EstadoSuscripcion estado, string vence, string esperado)
+    {
+        var id = await UnaSuscripcionAsync(plan, estado, Utc(vence));
+
+        await _prueba.Ctx.Database.ExecuteSqlRawAsync(SqlPreciosDeDiciembre.ExtenderFundadores);
+
+        Assert.Equal(Utc(esperado), await _prueba.Ctx.Suscripciones.AsNoTracking()
+            .Where(s => s.Id == id).Select(s => s.VigenteHasta).SingleAsync());
+    }
+
+    /// <summary>Sin esto, quien estaba en el Esencial dejaria de renovarse sin que nadie le avise.</summary>
+    [Theory]
+    [InlineData((short)2, (short)4)]
+    [InlineData((short)1, (short)1)]
+    [InlineData((short)3, (short)3)]
+    public async Task Quien_estaba_en_el_Esencial_pasa_al_Profesional_y_nadie_mas(short plan, short queda)
+    {
+        var id = await UnaSuscripcionAsync(plan, EstadoSuscripcion.Activa, Utc("2027-02-01T15:00:00Z"));
+
+        await _prueba.Ctx.Database.ExecuteSqlRawAsync(SqlPreciosDeDiciembre.PasarEsencialAProfesional);
+
+        Assert.Equal(queda, await _prueba.Ctx.Suscripciones.AsNoTracking()
+            .Where(s => s.Id == id).Select(s => s.PlanId).SingleAsync());
+    }
+
+    private static DateTime Utc(string iso) =>
+        DateTime.Parse(iso, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AdjustToUniversal);
+
+    private async Task<Guid> UnaSuscripcionAsync(short plan, EstadoSuscripcion estado, DateTime vence)
+    {
+        var perfil = await UnPrestadorAsync();
+        var s = new Suscripcion
+        {
+            PerfilPrestadorId = perfil.Id, PlanId = plan, Estado = estado,
+            IniciaEn = vence.AddDays(-90), VigenteHasta = vence,
+        };
+        _prueba.Ctx.Suscripciones.Add(s);
+        await _prueba.Ctx.SaveChangesAsync();
+        _prueba.Ctx.ChangeTracker.Clear();
+        return s.Id;
     }
 
     // ------------------------------------------------------- Lo que impone la base

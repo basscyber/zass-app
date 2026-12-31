@@ -145,9 +145,11 @@ public class PagosCorrectosPruebas
     }
 
     [Fact]
-    public async Task H1_Quien_pago_fundador_y_perdio_la_reserva_sin_cupos_libres_recibe_su_mes_en_Esencial()
+    public async Task H1_Quien_pago_fundador_y_perdio_la_reserva_sin_cupos_libres_recibe_su_mes_en_Profesional()
     {
         var p = UnPrestadorConPrueba();
+        // Como en la base desde el 30-dic-2026: el Esencial esta retirado y no se puede dar.
+        _base.Planes.Single(x => x.Codigo == "mensual").Activo = false;
         var intento = await IniciarAsync(p.Id, "fundador");
         // Mientras pagaba, se le vencio la reserva y los 50 cupos se los llevaron otros.
         foreach (var c in _base.CuposFundador)
@@ -160,7 +162,7 @@ public class PagosCorrectosPruebas
 
         Assert.True(r.Aprobado);
         var s = SuscripcionDe(p.Id);
-        Assert.Equal(Mensual, s.PlanId);                  // nunca un fundador numero 51
+        Assert.Equal(Profesional, s.PlanId);              // nunca un fundador numero 51
         Assert.Equal(5990, Assert.Single(_base.Pagos).Monto);   // pero el pago SI se acredita
         Assert.Equal(Ahora.AddDays(30).AddMonths(1), s.VigenteHasta);
     }

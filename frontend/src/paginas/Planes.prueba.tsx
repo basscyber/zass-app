@@ -21,20 +21,14 @@ function json(cuerpo: unknown, estado = 200) {
 
 const PLANES = [
   {
-    id: 2, codigo: 'mensual', nombre: 'ZASS! Esencial', descripcion: 'El plan de siempre.',
-    precioMensual: 7990, diasPrueba: 0, maxServicios: 5, maxTarjetas: 1,
-    permiteCredenciales: true, maxFotosTrabajos: 0, permiteEstadisticas: false,
-    verificacionPrioritaria: false,
-  },
-  {
     id: 3, codigo: 'fundador', nombre: 'ZASS! Fundador', descripcion: 'Precio de lanzamiento.',
-    precioMensual: 5990, diasPrueba: 0, maxServicios: 15, maxTarjetas: 3,
+    precioMensual: 3990, diasPrueba: 0, maxServicios: 15, maxTarjetas: 3,
     permiteCredenciales: true, maxFotosTrabajos: 12, permiteEstadisticas: true,
     verificacionPrioritaria: true,
   },
   {
     id: 4, codigo: 'profesional', nombre: 'ZASS! Profesional', descripcion: 'Para quien vive de su trabajo.',
-    precioMensual: 12990, diasPrueba: 0, maxServicios: 15, maxTarjetas: 3,
+    precioMensual: 5990, diasPrueba: 0, maxServicios: 15, maxTarjetas: 3,
     permiteCredenciales: true, maxFotosTrabajos: 12, permiteEstadisticas: true,
     verificacionPrioritaria: true,
   },
@@ -82,13 +76,13 @@ beforeEach(() => {
   cotizados = []
   cobros = []
   respuestaDelCobro = () => json({
-    id: 'c1', codigoPlan: 'profesional', precioMensual: 12990, descuento: 0, total: 12990,
+    id: 'c1', codigoPlan: 'profesional', precioMensual: 5990, descuento: 0, total: 5990,
     cupon: null, estado: 'Pendiente', urlParaPagar: '/pago-simulado/c1', referenciaPasarela: null,
     nueva: true,
   })
   respuestaDeCotizar = (codigoPlan) => json({
-    codigoPlan, nombrePlan: 'ZASS!', precioMensual: 7990,
-    descuento: 2397, total: 5593, cupon: 'LANZAMIENTO30', porcentajeDescuento: 30,
+    codigoPlan, nombrePlan: 'ZASS!', precioMensual: 5990,
+    descuento: 1797, total: 4193, cupon: 'LANZAMIENTO30', porcentajeDescuento: 30,
     esElPrimerMesQueSePaga: true, detalle: 'con tu código',
   })
 
@@ -185,20 +179,20 @@ describe('Planes', () => {
     pintar()
 
     expect(await screen.findByText('ZASS! Profesional')).toBeTruthy()
-    expect(screen.getByText('ZASS! Esencial')).toBeTruthy()
-    expect(screen.getByText('$12.990', { selector: 'strong' })).toBeTruthy()
-    expect(screen.getByText('$7.990', { selector: 'strong' })).toBeTruthy()
+    expect(screen.queryByText(/Esencial/)).toBeNull()
+    expect(screen.getByText('$5.990', { selector: 'strong' })).toBeTruthy()
+    expect(screen.getByText('$0', { selector: 'strong' })).toBeTruthy()
     expect(screen.getByText('37')).toBeTruthy()
   })
 
-  it('JQ-17: las tres columnas van Esencial, Profesional, Equipo; «El más elegido» solo en el Profesional', async () => {
+  it('JQ-17: las tres columnas van Gratis, Profesional, Equipo; «El más elegido» solo en el Profesional', async () => {
     pintar()
     await screen.findByText('ZASS! Profesional')
 
     const columnas = screen.getAllByRole('region')
       .filter((r) => r.className.includes('plan-columna'))
     expect(columnas.map((c) => c.getAttribute('aria-labelledby'))).toEqual([
-      'plan-mensual', 'plan-profesional', 'plan-equipo',
+      'plan-gratis', 'plan-profesional', 'plan-equipo',
     ])
     const conEtiqueta = columnas.filter((c) => within(c).queryByText('El más elegido') !== null)
     expect(conEtiqueta).toHaveLength(1)
@@ -207,31 +201,34 @@ describe('Planes', () => {
     expect(screen.getByRole('region', { name: 'ZASS! Profesional' })).toBeTruthy()
   })
 
+  it('el Gratis dice lo que trae y lo que no, sin botón de contratar', async () => {
+    pintar(sesion('dentro', ['prestador']))
+    const gratis = await screen.findByRole('region', { name: 'Gratis' })
+
+    const linea = (t: string) => within(gratis).getByText(t).closest('li')?.textContent
+    expect(linea('Apareces en las búsquedas y te contactan directo')).toMatch(/^Incluye/)
+    expect(linea('Hasta 3 fotos de tus trabajos')).toMatch(/^Incluye/)
+    expect(linea('Agenda en línea')).toMatch(/^No incluye/)
+    expect(within(gratis).queryByRole('button')).toBeNull()
+  })
+
   it('JQ-17: las características salen de la API, no están escritas a mano', async () => {
     pintar()
-    const esencial = await screen.findByRole('region', { name: 'ZASS! Esencial' })
+    let profesional = await screen.findByRole('region', { name: 'ZASS! Profesional' })
+    expect(within(profesional).getByText('3 tarjetas NFC activas')).toBeTruthy()
+    expect(within(profesional).getByText('Estadísticas de tu ficha').closest('li')?.textContent)
+      .toMatch(/^Incluye/)
 
-    // Tal como viene el mock, el Esencial NO tiene estadísticas: se marca como no incluida.
-    expect(within(esencial).getByText('Estadísticas de tu ficha').closest('li')?.textContent)
-      .toContain('No incluye')
-    expect(within(esencial).getByText('Hasta 5 servicios en tu ficha')).toBeTruthy()
-    expect(within(esencial).getByText('1 tarjeta NFC activa')).toBeTruthy()
-
-    // Si la API le da estadísticas al Esencial, la pantalla lo muestra sin tocar el código.
     cleanup()
-    planes = PLANES.map((p) => p.codigo === 'mensual'
-      ? { ...p, permiteEstadisticas: true, maxFotosTrabajos: 4 }
+    planes = PLANES.map((p) => p.codigo === 'profesional'
+      ? { ...p, permiteEstadisticas: false, maxFotosTrabajos: 4, maxTarjetas: 1 }
       : p)
     pintar()
-    const esencial2 = await screen.findByRole('region', { name: 'ZASS! Esencial' })
-    expect(within(esencial2).getByText('Estadísticas de tu ficha').closest('li')?.textContent)
-      .toMatch(/^Incluye/)
-    expect(within(esencial2).getByText('Fotos de tus trabajos (hasta 4)')).toBeTruthy()
-
-    const profesional = screen.getByRole('region', { name: 'ZASS! Profesional' })
-    expect(within(profesional).getByText('3 tarjetas NFC activas')).toBeTruthy()
-    expect(within(profesional).getByText('Verificación prioritaria').closest('li')?.textContent)
-      .toMatch(/^Incluye/)
+    profesional = await screen.findByRole('region', { name: 'ZASS! Profesional' })
+    expect(within(profesional).getByText('Estadísticas de tu ficha').closest('li')?.textContent)
+      .toMatch(/^No incluye/)
+    expect(within(profesional).getByText('Fotos de tus trabajos (hasta 4)')).toBeTruthy()
+    expect(within(profesional).getByText('1 tarjeta NFC activa')).toBeTruthy()
   })
 
   it('JQ-17: el Equipo dice «Próximamente» y no tiene botón de contratar', async () => {
@@ -242,8 +239,8 @@ describe('Planes', () => {
     expect(within(equipo).getByText('$24.990')).toBeTruthy()
     expect(within(equipo).queryByRole('button')).toBeNull()
     expect(within(equipo).queryByRole('link')).toBeNull()
-    // Los otros dos sí se pueden contratar.
-    expect(screen.getAllByRole('button', { name: 'Contratar' })).toHaveLength(2)
+    // Solo el Profesional se contrata: el Gratis no se paga.
+    expect(screen.getAllByRole('button', { name: 'Contratar' })).toHaveLength(1)
   })
 
   it('JQ-17: «Contratar» el Profesional inicia el cobro con su clave y va a la URL de pago', async () => {
@@ -259,23 +256,15 @@ describe('Planes', () => {
     expect(await screen.findByText('RUTA:/pago-simulado/c1')).toBeTruthy()
   })
 
-  it('JQ-17: el cupón se cotiza para el plan elegido (Profesional por defecto, Esencial al cambiar) y solo viaja a ese plan', async () => {
+  it('el cupón se cotiza para el Profesional, sin preguntar el plan: es el único que se contrata', async () => {
     pintar(sesion('dentro', ['prestador']))
     const campo = await screen.findByRole('textbox', { name: 'Código de descuento' })
-    expect((screen.getByRole('radio', { name: 'ZASS! Profesional' }) as HTMLInputElement).checked)
-      .toBe(true)
+    expect(screen.queryByRole('radio')).toBeNull()
 
     await userEvent.type(campo, 'LANZAMIENTO30')
     await userEvent.click(screen.getByRole('button', { name: /aplicar/i }))
-    await screen.findByText('−$2.397')
+    await screen.findByText('−$1.797')
     expect(cotizados.map((c) => c.codigoPlan)).toEqual(['profesional'])
-
-    // Con la cotización del Profesional, el cupón NO viaja al Esencial...
-    await userEvent.click(within(screen.getByRole('region', { name: 'ZASS! Esencial' }))
-      .getByRole('button', { name: 'Contratar' }))
-    await waitFor(() => expect(cobros).toHaveLength(1))
-    expect(cobros[0].codigoPlan).toBe('mensual')
-    expect(cobros[0].codigoCupon).toBeUndefined()
   })
 
   it('JQ-17: el cupón cotizado viaja al contratar ese mismo plan', async () => {
@@ -283,7 +272,7 @@ describe('Planes', () => {
     await userEvent.type(
       await screen.findByRole('textbox', { name: 'Código de descuento' }), 'LANZAMIENTO30')
     await userEvent.click(screen.getByRole('button', { name: /aplicar/i }))
-    await screen.findByText('−$2.397')
+    await screen.findByText('−$1.797')
 
     await userEvent.click(within(screen.getByRole('region', { name: 'ZASS! Profesional' }))
       .getByRole('button', { name: 'Contratar' }))
@@ -292,24 +281,10 @@ describe('Planes', () => {
     expect(cobros[0].codigoCupon).toBe('LANZAMIENTO30')
   })
 
-  it('JQ-17: al cambiar de plan la cotización vieja se va y la nueva sale con el Esencial', async () => {
-    pintar(sesion('dentro', ['prestador']))
-    await userEvent.type(
-      await screen.findByRole('textbox', { name: 'Código de descuento' }), 'LANZAMIENTO30')
-    await userEvent.click(screen.getByRole('button', { name: /aplicar/i }))
-    await screen.findByText('−$2.397')
-
-    await userEvent.click(screen.getByRole('radio', { name: 'ZASS! Esencial' }))
-    expect(screen.queryByText('−$2.397')).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: /aplicar/i }))
-    await screen.findByText('−$2.397')
-    expect(cotizados.map((c) => c.codigoPlan)).toEqual(['profesional', 'mensual'])
-  })
-
   it('JQ-17: el aviso del fundador usa los precios de la API y los cupos que quedan', async () => {
     pintar()
-    const aviso = await screen.findByText(/El plan de \$12\.990, a/)
-    expect(aviso.textContent).toContain('$5.990 para siempre')
+    const aviso = await screen.findByText(/El plan de \$5\.990, a/)
+    expect(aviso.textContent).toContain('$3.990 para siempre')
     expect(aviso.textContent).toContain('Quedan 37 de 50.')
 
     // Con otros precios en la API, el aviso cambia: no están escritos a mano.
@@ -428,7 +403,7 @@ describe('Planes', () => {
     expect(await screen.findByText(/paga tu primer mes del plan fundador/)).toBeInTheDocument()
     expect(screen.getByText(/no hay meses gratis/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /inscribir mi tarjeta/i })).toBeNull()
-    expect(screen.getByRole('button', { name: /pagar \$5\.990/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /pagar \$3\.990/i })).toBeInTheDocument()
     // Nada se cobra ni se abre solo: el pago empieza cuando la persona lo pide.
     expect(llamadas.some((r) => r.endsWith('/api/mi/cobros'))).toBe(false)
   })
@@ -438,7 +413,7 @@ describe('Planes', () => {
     pintar(sesion('dentro', ['prestador']))
     await userEvent.click(await screen.findByRole('button', { name: /quiero mi cupo/i }))
 
-    await userEvent.click(await screen.findByRole('button', { name: /pagar \$5\.990/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /pagar \$3\.990/i }))
 
     await waitFor(() =>
       expect(llamadas.filter((r) => r.endsWith('/api/mi/cobros'))).toHaveLength(1))
@@ -567,8 +542,8 @@ describe('Planes', () => {
       await screen.findByRole('textbox', { name: 'Código de descuento' }), 'LANZAMIENTO30')
     await userEvent.click(screen.getByRole('button', { name: /aplicar/i }))
 
-    expect(await screen.findByText('−$2.397')).toBeTruthy()
-    expect(screen.getByText('$5.593')).toBeTruthy()
+    expect(await screen.findByText('−$1.797')).toBeTruthy()
+    expect(screen.getByText('$4.193')).toBeTruthy()
     expect(screen.getByText(/30 %/)).toBeTruthy()
   })
 
@@ -601,17 +576,17 @@ describe('Planes', () => {
       pintar(sesion('dentro', ['prestador']))
 
       expect(await screen.findByText('Ya tienes tu cupo de fundador.')).toBeInTheDocument()
-      expect(screen.getByText(/Tus 3 meses gratis duran hasta el/)).toBeInTheDocument()
+      expect(screen.getByText(/Tus meses gratis duran hasta el/)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /quiero mi cupo/i })).toBeNull()
       expect(screen.queryByRole('button', { name: /contratar/i })).toBeNull()
-      expect(screen.getAllByText('Ya tienes el plan fundador.')).toHaveLength(2)
+      expect(screen.getAllByText('Ya tienes el plan fundador.')).toHaveLength(1)
     })
 
     it('pasado el mes gratis dice el precio que paga, no una fecha de prueba', async () => {
       respuestaDeSuscripcion = () => json({ ...SUSCRIPCION_FUNDADOR, enPrueba: false })
       pintar(sesion('dentro', ['prestador']))
 
-      expect(await screen.findByText(/Pagas \$5\.990 al mes, para siempre/)).toBeInTheDocument()
+      expect(await screen.findByText(/Pagas \$3\.990 al mes, para siempre/)).toBeInTheDocument()
       expect(screen.queryByText(/meses gratis duran/)).toBeNull()
     })
 
@@ -638,7 +613,7 @@ describe('Planes', () => {
 
       expect(await screen.findByRole('button', { name: /quiero mi cupo/i })).toBeInTheDocument()
       await waitFor(() => expect(llamadas.some((r) => r.endsWith('/api/mi/suscripcion'))).toBe(true))
-      expect(screen.getAllByRole('button', { name: /contratar/i })).toHaveLength(2)
+      expect(screen.getAllByRole('button', { name: /contratar/i })).toHaveLength(1)
       expect(screen.queryByText('Ya tienes tu cupo de fundador.')).toBeNull()
     })
 

@@ -17,6 +17,15 @@ import { Profesionales } from './Profesionales'
  * navegador lo confirma.
  */
 describe('Para profesionales', () => {
+  it('dice los precios vigentes (30-dic-2026) y ninguno de los viejos', () => {
+    render(<MemoryRouter><Profesionales /></MemoryRouter>)
+
+    const texto = document.body.textContent ?? ''
+    expect(texto).toMatch(/\$5\.990 al mes/)
+    expect(texto).toMatch(/50 mantienen \$3\.990 congelados/)
+    expect(texto).not.toMatch(/7\.990|12\.990/)
+  })
+
   it('la llamada a la acción hacia los planes es un botón, no texto suelto', () => {
     render(<MemoryRouter><Profesionales /></MemoryRouter>)
 

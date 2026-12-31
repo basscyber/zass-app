@@ -20,10 +20,10 @@ public sealed class ServicioSuscripciones : IServicioSuscripciones
     /// <summary>Plan de lanzamiento, el de los 50 cupos. Precio congelado en la fila del plan.</summary>
     public const string PlanFundador = "fundador";
 
-    /// <summary>El plan de siempre, al que puede pasarse quien no alcanzo cupo fundador.</summary>
-    public const string PlanMensual = "mensual";
-
-    /// <summary>Plan profesional: estadisticas, fotos de trabajos, verificacion prioritaria.</summary>
+    /// <summary>
+    /// El plan pagado, y al que puede pasarse quien no alcanzo cupo fundador. Desde el 30-dic-2026
+    /// es el unico: el Esencial («mensual») se retiro del catalogo.
+    /// </summary>
     public const string PlanProfesional = "profesional";
 
     /// <summary>Plan equipo: para estudios y talleres, hasta 5 profesionales. Inactivo por ahora.</summary>
@@ -50,6 +50,13 @@ public sealed class ServicioSuscripciones : IServicioSuscripciones
     /// de pago: los meses gratis son del camino del fundador, no una propiedad del plan.
     /// </summary>
     public const int DiasDeMesGratis = 90;
+
+    /// <summary>
+    /// Ningun fundador paga antes de esta fecha (decision de Pablo, 30-dic-2026): el 8 de abril de
+    /// 2027 inclusive, un mes despues de abrir. Va en UTC; Chile ya esta en horario de invierno
+    /// (UTC-4) ese dia. La migracion PreciosDeDiciembre pone la misma a los que ya lo eran.
+    /// </summary>
+    public static readonly DateTime FundadoresGratisHasta = new(2027, 4, 9, 3, 59, 59, DateTimeKind.Utc);
 
     /// <summary>Tope de una reserva: evita que un llamado erroneo deje un cupo bloqueado dias.</summary>
     private static readonly TimeSpan DuracionReservaMaxima = TimeSpan.FromHours(24);
@@ -543,12 +550,12 @@ public sealed class ServicioSuscripciones : IServicioSuscripciones
         // El cierre, dicho entero y en una sola frase. Antes esto era «Ya no quedan cupos
         // del plan fundador», que deja a quien lo lee esperando una lista de espera o un
         // paso automatico al plan normal. No hay ni lo uno ni lo otro (decision de Pablo,
-        // 12-nov-2026): quien quiera el plan mensual lo elige a mano.
+        // 12-nov-2026): quien quiera el plan Profesional lo elige a mano.
         if (numero is null)
             return Resultado.Falla<short>(
                 Fallas.Conflicto,
                 "El plan fundador está cerrado: se tomaron todos los cupos y el precio de "
-                + "lanzamiento no vuelve a abrirse. Puedes suscribirte al plan mensual.");
+                + "lanzamiento no vuelve a abrirse. Puedes suscribirte al plan Profesional.");
 
         _auditor.Registrar(Auditar.Entrada(
             "cupo_fundador_reservado", "perfiles_prestador", perfilPrestadorId, ahora,
@@ -624,7 +631,7 @@ public sealed class ServicioSuscripciones : IServicioSuscripciones
             return Resultado.Falla<CupoTomadoDto>(
                 Fallas.Conflicto,
                 (estado.Valor?.Mensaje ?? "El plan fundador está cerrado.")
-                + " Puedes suscribirte al plan mensual.");
+                + " Puedes suscribirte al plan Profesional.");
         }
 
         _auditor.Registrar(Auditar.Entrada(
@@ -689,6 +696,7 @@ public sealed class ServicioSuscripciones : IServicioSuscripciones
                 Fallas.ReglaDeNegocio, "El plan fundador no esta disponible.");
 
         var mesGratis = _reloj.Ahora.AddDays(DiasDeMesGratis);
+        if (mesGratis < FundadoresGratisHasta) mesGratis = FundadoresGratisHasta;
 
         // Quien YA es fundador y vuelve a inscribir su tarjeta (cambia de tarjeta, o apreto
         // «Quiero mi cupo» otra vez) actualiza el medio de pago y nada mas. Antes la vigencia

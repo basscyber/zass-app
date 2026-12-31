@@ -118,7 +118,7 @@ public class ApiCobrosIdempotenciaPruebas : IAsyncLifetime
             .RootElement.GetProperty("token").GetString()!;
         var p = new HttpRequestMessage(HttpMethod.Post, "/api/mi/cobros")
         {
-            Content = JsonContent.Create(new { codigoPlan = "mensual", codigoCupon = (string?)null }),
+            Content = JsonContent.Create(new { codigoPlan = "profesional", codigoCupon = (string?)null }),
         };
         p.Headers.Add("X-CSRF-Token", csrf);
         p.Headers.Add(FiltroIdempotencia.Cabecera, clave);

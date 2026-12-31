@@ -88,7 +88,7 @@ export function Profesionales() {
               <h3>Aparecer es gratis</h3>
               <p>
                 Publicas tu ficha y apareces el mismo día. Además pruebas un plan sin pagar el
-                primer mes. Si quieres seguir con él son $7.990 al mes, y los primeros 50 mantienen $5.990 congelados
+                primer mes. Si quieres seguir con él son $5.990 al mes, y los primeros 50 mantienen $3.990 congelados
                 mientras sigan suscritos.
               </p>
               {/*

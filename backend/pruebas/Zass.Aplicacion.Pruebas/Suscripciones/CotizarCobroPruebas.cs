@@ -258,7 +258,7 @@ public class CotizarCobroPruebas
 
         Assert.False(r.Exito);
         Assert.Equal(Fallas.Conflicto, r.Codigo);
-        Assert.Contains("mensual", r.Mensaje!);   // ofrece la salida, no deja a nadie sin nada
+        Assert.Contains("plan Profesional", r.Mensaje!);   // ofrece la salida, no deja a nadie sin nada
     }
 
     [Fact]

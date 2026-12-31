@@ -153,7 +153,7 @@ public interface IServicioSuscripciones
     /// Existe porque hasta hoy el cierre del cupo 50 solo se podia conocer intentando
     /// reservar y recibiendo un conflicto: un error tecnico en lugar de una respuesta.
     /// Decision de Pablo del 12-nov-2026: al llegar a 50 se cierra y punto, sin lista de
-    /// espera y sin pasar a nadie al plan normal por su cuenta. Quien quiera el mensual
+    /// espera y sin pasar a nadie al plan normal por su cuenta. Quien quiera el Profesional
     /// lo elige; el sistema no lo elige por el.
     /// </summary>
     Task<Resultado<PlanFundadorDto>> EstadoDelPlanFundadorAsync(CancellationToken ct = default);

@@ -84,7 +84,7 @@ public class PlanificadorRecuperaDiasPerdidosPruebas : IAsyncLifetime
         var suscripcion = new Suscripcion
         {
             PerfilPrestadorId = perfil.Id,
-            PlanId = 2,                                   // mensual (no requiere cupo fundador)
+            PlanId = 4,                                   // profesional (no requiere cupo fundador)
             Estado = EstadoSuscripcion.Activa,            // Activa, no Prueba (la prueba es solo para el plan gratis)
             IniciaEn = BaseUtc.AddDays(-23),              // 26-oct-2026
             VigenteHasta = vigenteHasta ?? VigenteHasta,  // permite pasar VigenteHasta personalizado
@@ -548,7 +548,7 @@ public class PlanificadorRecuperaDiasPerdidosPruebas : IAsyncLifetime
         {
             ["intento"] = intentoId.ToString(),
             ["referencia"] = "ref-aviso-aprobado",
-            ["monto"] = "7990",
+            ["monto"] = "5990",
             ["estado"] = "aprobado"
         });
 

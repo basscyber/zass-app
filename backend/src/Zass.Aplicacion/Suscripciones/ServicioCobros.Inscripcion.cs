@@ -130,7 +130,7 @@ public sealed partial class ServicioCobros : IServicioCobros
             return Resultado.Falla<IntentoDePagoDto>(
                 Fallas.Conflicto,
                 (estado.Valor?.Mensaje ?? "El plan fundador está cerrado.")
-                + " Puedes suscribirte al plan mensual.");
+                + " Puedes suscribirte al plan Profesional.");
         }
 
         if (intento.ReferenciaPasarela is not null) return await RetomarAsync(intento, ct);

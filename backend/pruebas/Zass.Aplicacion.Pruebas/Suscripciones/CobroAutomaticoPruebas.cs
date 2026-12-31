@@ -33,13 +33,15 @@ namespace Zass.Aplicacion.Pruebas.Suscripciones;
 public class CobroAutomaticoPruebas
 {
     /// <summary>El dia del lanzamiento. Todo lo demas se cuenta desde aqui.</summary>
-    private static readonly DateTime Lanzamiento = new(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc);
+    // Dos anios despues del lanzamiento real: antes del 9-ene-2027 manda el piso del 8-abr-2027
+    // (FundadoresGratisHasta) y aqui se mide la mecanica de los 90 dias.
+    private static readonly DateTime Lanzamiento = new(2028, 11, 23, 12, 0, 0, DateTimeKind.Utc);
 
     /// <summary>
     /// El dia en que se le acaba el mes gratis a quien tomo su cupo el lanzamiento.
     /// Escrito a mano: es la fecha limite de C3, no una cuenta que haga la prueba.
     /// </summary>
-    private static readonly DateTime FinDelMesGratis = new(2027, 2, 21, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FinDelMesGratis = new(2029, 2, 21, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly BaseEnMemoria _base = new();
     private readonly RelojFijo _reloj = new(Lanzamiento);
@@ -155,7 +157,7 @@ public class CobroAutomaticoPruebas
         var id = new Guid("11111111-2222-3333-4444-555555555555");
 
         Assert.Equal(
-            "cobro-automatico:11111111-2222-3333-4444-555555555555:2027-02-21",
+            "cobro-automatico:11111111-2222-3333-4444-555555555555:2029-02-21",
             ServicioCobros.ClaveDeCobroAutomatico(id, FinDelMesGratis));
 
         // El mismo dia a otra hora es el MISMO periodo y por tanto la misma clave.
@@ -200,7 +202,7 @@ public class CobroAutomaticoPruebas
         // El mes se suma SOBRE lo que le quedaba, no desde hoy: cobrar una semana antes no
         // le quita esa semana. 23 de diciembre + un mes.
         var despues = SuscripcionDe(perfil.Id);
-        Assert.Equal(new DateTime(2027, 3, 21, 12, 0, 0, DateTimeKind.Utc), despues.VigenteHasta);
+        Assert.Equal(new DateTime(2029, 3, 21, 12, 0, 0, DateTimeKind.Utc), despues.VigenteHasta);
         Assert.Equal(EstadoSuscripcion.Activa, despues.Estado);
         Assert.True(despues.EstaVigente(_reloj.Ahora));
     }
@@ -290,7 +292,7 @@ public class CobroAutomaticoPruebas
         Assert.Single(_base.Pagos);
         Assert.Equal(1, _pasarela.CobrosRecurrentes);
         Assert.Equal(
-            new DateTime(2027, 3, 21, 12, 0, 0, DateTimeKind.Utc),
+            new DateTime(2029, 3, 21, 12, 0, 0, DateTimeKind.Utc),
             SuscripcionDe(perfil.Id).VigenteHasta);
     }
 
@@ -505,7 +507,7 @@ public class CobroAutomaticoPruebas
         var claves = LosCobros(perfil.Id).Select(i => i.ClaveIdempotencia).ToList();
         Assert.Equal(2, claves.Count);
         Assert.Contains(
-            $"cobro-automatico:{s.Id:D}:2027-02-21:reintento:2027-02-15", claves);
+            $"cobro-automatico:{s.Id:D}:2029-02-21:reintento:2029-02-15", claves);
     }
 
     /// <summary>
@@ -527,7 +529,7 @@ public class CobroAutomaticoPruebas
 
         var pago = Assert.Single(_base.Pagos);
         Assert.Equal(5990, pago.Monto);
-        Assert.Equal(new DateTime(2027, 3, 21, 12, 0, 0, DateTimeKind.Utc), SuscripcionDe(perfil.Id).VigenteHasta);
+        Assert.Equal(new DateTime(2029, 3, 21, 12, 0, 0, DateTimeKind.Utc), SuscripcionDe(perfil.Id).VigenteHasta);
         Assert.NotNull(CupoDe(perfil.Id));
 
         // Pasado el vencimiento original, sigue: el diario no lo vence ni le suelta el cupo.

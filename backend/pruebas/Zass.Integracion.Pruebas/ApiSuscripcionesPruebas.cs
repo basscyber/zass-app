@@ -87,7 +87,7 @@ public class ApiSuscripcionesPruebas : IAsyncLifetime
         // Y los planes, con su precio: sin esto no hay nada que mostrar.
         var planes = raiz.GetProperty("planes").EnumerateArray().ToList();
         Assert.NotEmpty(planes);
-        Assert.Contains(planes, p => p.GetProperty("codigo").GetString() == "mensual");
+        Assert.Contains(planes, p => p.GetProperty("codigo").GetString() == "profesional");
         Assert.Contains(planes, p => p.GetProperty("codigo").GetString() == "fundador");
     }
 

@@ -205,7 +205,7 @@ public sealed partial class ServicioCobros : IServicioCobros
 
                 return Resultado.Ok(new ConfirmacionDto(
                     intento.Id, Aprobado: true, intento.Estado.ToString(), cambio.Valor,
-                    "Tu cupo de fundador quedó confirmado y tus 3 meses gratis empezaron a correr.",
+                    "Tu cupo de fundador quedó confirmado y tus meses gratis empezaron a correr.",
                     Nueva: true));
             }
 
@@ -229,7 +229,7 @@ public sealed partial class ServicioCobros : IServicioCobros
             // El plan fundador solo con cupo: el cupo se reservo al empezar a pagar, y aqui se
             // deja definitivo. Si la reserva vencio y se la llevo otro, se prueba con un cupo
             // libre (igual que la inscripcion); sin ninguno, la persona YA pago y el mes se
-            // acredita igual, pero en el plan mensual (Esencial): nunca un pago sin acreditar, y
+            // acredita igual, pero en el plan Profesional: nunca un pago sin acreditar, y
             // nunca un fundador numero 51. Queda auditado para revisarlo a mano.
             var plan = await _repo.PlanPorIdAsync(intento.PlanId, t);
             var planQueQueda = plan?.Id;
@@ -241,7 +241,7 @@ public sealed partial class ServicioCobros : IServicioCobros
                     cupo = await _suscripciones.ConfirmarCupoFundadorAsync(intento.PerfilPrestadorId, t);
                 if (!cupo.Exito)
                 {
-                    planQueQueda = (await _repo.PlanPorCodigoAsync(ServicioSuscripciones.PlanMensual, t))?.Id;
+                    planQueQueda = (await _repo.PlanPorCodigoAsync(ServicioSuscripciones.PlanProfesional, t))?.Id;
                     _auditor.Registrar(Auditar.Entrada(
                         "cobro_fundador_sin_cupo", "intentos_de_pago", intento.Id, _reloj.Ahora,
                         contexto: new { monto = intento.Monto, planQueQueda }));

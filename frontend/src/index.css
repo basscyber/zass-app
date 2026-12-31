@@ -1632,7 +1632,7 @@ dl.cifras .cifra { grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; 
 }
 .plan-columna .plan-incluye { flex: 1; }
 .plan-columna--profesional { order: 1; }
-.plan-columna--mensual { order: 2; }
+.plan-columna--gratis { order: 2; }
 .plan-columna--equipo { order: 3; }
 .plan-columna--destacada { border: 2px solid var(--celeste); box-shadow: var(--brillo); }
 .plan-etiqueta {
@@ -1647,13 +1647,9 @@ dl.cifras .cifra { grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; 
 .plan-item--no { color: var(--terciaria); text-decoration: line-through; }
 .plan-item--no .icono { color: var(--terciaria); }
 .planes-promesa { margin-top: 28px; font-weight: 600; text-align: center; }
-.cupon-plan { flex-basis: 100%; border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
-.cupon-plan legend { font-size: 0.875rem; font-weight: 800; margin-bottom: 6px; }
-.cupon-plan label { flex-basis: auto; display: flex; gap: 8px; align-items: center; font-weight: 600; }
-.cupon-plan input { flex: none; min-height: 0; width: 20px; height: 20px; text-transform: none; accent-color: var(--celeste); }
 @media (min-width: 900px) {
   .planes-rejilla { grid-template-columns: repeat(3, 1fr); align-items: stretch; padding-block: 12px; }
-  .plan-columna--mensual, .plan-columna--profesional, .plan-columna--equipo { order: 0; }
+  .plan-columna--gratis, .plan-columna--profesional, .plan-columna--equipo { order: 0; }
   .plan-columna--destacada { margin-block: -12px; padding-block: 32px; }
 }
 

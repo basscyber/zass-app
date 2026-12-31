@@ -15,9 +15,28 @@ permissions:
   contents: read
 
 jobs:
-  backend:
+  # Las pruebas de integracion corren en serie contra una sola base (Paralelismo.cs) y ya
+  # rozaban los 20 minutos: el 31-dic-2026 una corrida se corto sin una sola prueba roja
+  # (52984349071). Aqui se reparten en dos maquinas, cada una con SU Postgres: dentro de cada
+  # una siguen en serie.
+  #
+  # Los dos grupos usan el mismo CORTE y solo cambia el operador: contiene (~) y no contiene
+  # (!~). Asi una prueba nueva cae siempre en uno, y nunca en los dos ni en ninguno.
+  # La clase ApiPruebas sola tarda casi lo mismo que todas las demas juntas (6 y 7 minutos,
+  # medido el 31-dic-2026). Si se desequilibra, se cambia el CORTE.
+  backend-grupo:
+    name: backend (${{ matrix.grupo }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      # Si un grupo falla, el otro termina igual: se ven todas las fallas de una vez.
+      fail-fast: false
+      matrix:
+        include:
+          - grupo: api
+            operador: "~"
+          - grupo: resto
+            operador: "!~"
 
     # Postgres NO va en `services:` sino levantado a mano, por una razon concreta: `services`
     # no deja pasarle argumentos al servidor, y este necesita uno. Las pruebas de cupos de
@@ -107,19 +126,43 @@ jobs:
         run: dotnet build backend/Zass.sln -c Debug
 
       - name: Pruebas de aplicacion
+        if: matrix.grupo == 'api'
         run: dotnet test backend/pruebas/Zass.Aplicacion.Pruebas --no-build
 
       - name: Pruebas de arquitectura
+        if: matrix.grupo == 'api'
         run: dotnet test backend/pruebas/Zass.Arquitectura.Pruebas --no-build
 
       - name: Pruebas de integracion
         env:
           ZASS_CADENA_PRUEBAS: Host=127.0.0.1;Port=5432;Database=zass_pruebas;Username=zass;Password=zass_ci_clave_local
-        run: dotnet test backend/pruebas/Zass.Integracion.Pruebas --no-build
+          CORTE: "Zass.Integracion.Pruebas.ApiPruebas."
+          OPERADOR: ${{ matrix.operador }}
+        # Con el detalle por prueba: si el tiempo se acaba, el registro dice hasta donde llego.
+        run: >-
+          dotnet test backend/pruebas/Zass.Integracion.Pruebas --no-build
+          --filter "FullyQualifiedName${OPERADOR}${CORTE}"
+          --logger "console;verbosity=normal"
 
       - name: Registro de Postgres si las pruebas fallan
         if: failure()
         run: docker logs zass-postgres 2>&1 | tail -n 200 || true
+
+  # La regla «Proteger main» exige una comprobacion llamada `backend`: es esta. Lleva
+  # `always()` porque GitHub da por buena una comprobacion obligatoria que se salta, y sin el
+  # se saltaria justo cuando un grupo falla.
+  backend:
+    needs: backend-grupo
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Los dos grupos tienen que estar en verde
+        env:
+          RESULTADO: ${{ needs.backend-grupo.result }}
+        run: |
+          echo "Resultado de los grupos: $RESULTADO"
+          test "$RESULTADO" = "success"
 
   frontend:
     runs-on: ubuntu-latest

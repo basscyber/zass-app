@@ -29,16 +29,14 @@ function hora(iso: string): string {
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Santiago',
   })
 }
-const CODIGO_ESENCIAL = 'mensual'
 const CODIGO_PROFESIONAL = 'profesional'
 const CODIGO_EQUIPO = 'equipo'
-type CodigoContratable = typeof CODIGO_ESENCIAL | typeof CODIGO_PROFESIONAL
 
 interface Caracteristica { texto: string, incluida: boolean }
 
 /**
- * JQ-17. Lo que incluye un plan, LEÍDO de lo que manda la API: si mañana el Esencial gana las
- * estadísticas, la pantalla lo muestra sin tocar nada aquí.
+ * JQ-17. Lo que incluye un plan, LEÍDO de lo que manda la API: si mañana cambia, la pantalla lo
+ * muestra sin tocar nada aquí.
  */
 function caracteristicasDe(plan: Plan): Caracteristica[] {
   const tarjetas = plan.maxTarjetas === 1 ? '1 tarjeta NFC activa' : `${plan.maxTarjetas} tarjetas NFC activas`
@@ -59,9 +57,20 @@ function caracteristicasDe(plan: Plan): Caracteristica[] {
 }
 
 /**
+ * Lo que tiene quien no paga (decisión de Pablo, 30-dic-2026). No es una fila del catálogo: es lo
+ * que queda SIN suscripción, así que va fijo. Las 3 fotos son `FotosGratis` en la API.
+ */
+const GRATIS: Caracteristica[] = [
+  { texto: 'Apareces en las búsquedas y te contactan directo', incluida: true },
+  { texto: 'Hasta 3 fotos de tus trabajos', incluida: true },
+  { texto: 'Agenda en línea', incluida: false },
+  { texto: 'Estadísticas de tu ficha', incluida: false },
+]
+
+/**
  * El plan Equipo NO viene de la API: está inactivo (todavía no se puede contratar) y el catálogo
  * solo devuelve los planes activos. Por eso va con datos FIJOS, solo para mostrarlo como
- * «Próximamente». Cuando se active, este bloque se borra y sale de la API como los otros dos.
+ * «Próximamente». Cuando se active, este bloque se borra y sale de la API como el Profesional.
  */
 const EQUIPO_PROXIMAMENTE = {
   nombre: 'ZASS! Equipo',
@@ -101,7 +110,7 @@ function Cupos({
   if (quedan <= 0) {
     return (
       <p className="planes-cupos planes-cupos--cerrado" role="status">
-        Los {CUPOS_FUNDADOR_TOTALES} cupos de fundador ya están tomados. El plan mensual sigue
+        Los {CUPOS_FUNDADOR_TOTALES} cupos de fundador ya están tomados. El plan Profesional sigue
         abierto.
       </p>
     )
@@ -178,9 +187,7 @@ export function Planes() {
   const [cotizacion, setCotizacion] = useState<Cotizacion | null>(null)
   const [errorDelCupon, setErrorDelCupon] = useState<string | null>(null)
   const [cotizando, setCotizando] = useState(false)
-  /** JQ-17: el plan que el cupón cotiza. Por defecto el Profesional, el que se destaca. */
-  const [planElegido, setPlanElegido] = useState<CodigoContratable>(CODIGO_PROFESIONAL)
-  const [contratando, setContratando] = useState<CodigoContratable | null>(null)
+  const [contratando, setContratando] = useState(false)
   const [errorAlContratar, setErrorAlContratar] = useState<string | null>(null)
 
   const [tomando, setTomando] = useState(false)
@@ -210,11 +217,8 @@ export function Planes() {
   /** CC-04 para el pago del plan fundador (API-68) de quien no tiene mes gratis. */
   const clavePago = useRef(crypto.randomUUID()).current
   const [abriendoPago, setAbriendoPago] = useState(false)
-  /** CC-04 para «Contratar»: una clave por plan, generada al montar (y repetida en los reintentos). */
-  const clavesDeCobro = useRef<Record<CodigoContratable, string>>({
-    [CODIGO_ESENCIAL]: crypto.randomUUID(),
-    [CODIGO_PROFESIONAL]: crypto.randomUUID(),
-  }).current
+  /** CC-04 para «Contratar»: una clave generada al montar (y repetida en los reintentos). */
+  const claveDeCobro = useRef(crypto.randomUUID()).current
 
   /**
    * Pide el catálogo. No toca `cargando` al empezar a propósito: así el efecto que la llama
@@ -266,9 +270,8 @@ export function Planes() {
   const quedan = catalogo?.cuposFundadorDisponibles ?? 0
   const cerrado = catalogo !== null && quedan <= 0
 
-  const { fundador, esencial, profesional } = useMemo(() => ({
+  const { fundador, profesional } = useMemo(() => ({
     fundador: catalogo?.planes.find((p) => p.codigo === CODIGO_FUNDADOR) ?? null,
-    esencial: catalogo?.planes.find((p) => p.codigo === CODIGO_ESENCIAL) ?? null,
     profesional: catalogo?.planes.find((p) => p.codigo === CODIGO_PROFESIONAL) ?? null,
   }), [catalogo])
 
@@ -280,7 +283,7 @@ export function Planes() {
     setCotizando(true)
     setErrorDelCupon(null)
     try {
-      setCotizacion(await cotizar(planElegido, codigo))
+      setCotizacion(await cotizar(CODIGO_PROFESIONAL, codigo))
     } catch (e) {
       setCotizacion(null)
       // El código NO se borra: quien se equivocó en una letra lo corrige, no lo reescribe.
@@ -292,25 +295,17 @@ export function Planes() {
     }
   }
 
-  function elegirParaElCupon(codigo: CodigoContratable) {
-    if (codigo === planElegido) return
-    setPlanElegido(codigo)
-    // La cotización de otro plan ya no vale: se vuelve a pedir con «Aplicar».
-    setCotizacion(null)
-    setErrorDelCupon(null)
-  }
-
   /** JQ-17: abre el pago del plan. El cupón viaja SOLO si la cotización vigente es de ese plan. */
-  async function contratar(codigo: CodigoContratable) {
-    if (contratando !== null) return
-    setContratando(codigo)
+  async function contratar() {
+    if (contratando) return
+    setContratando(true)
     setErrorAlContratar(null)
     const fallo = 'No pudimos abrir el pago. Vuelve a intentarlo.'
-    const cupon = cotizacion !== null && cotizacion.codigoPlan === codigo
+    const cupon = cotizacion !== null && cotizacion.codigoPlan === CODIGO_PROFESIONAL
       ? cotizacion.cupon ?? undefined
       : undefined
     try {
-      const intento = await iniciarCobro(codigo, clavesDeCobro[codigo], cupon)
+      const intento = await iniciarCobro(CODIGO_PROFESIONAL, claveDeCobro, cupon)
       if (intento.urlParaPagar === null) {
         setErrorAlContratar(fallo)
         return
@@ -320,12 +315,12 @@ export function Planes() {
     } catch (e) {
       setErrorAlContratar(e instanceof ErrorApi ? e.mensaje : fallo)
     } finally {
-      setContratando(null)
+      setContratando(false)
     }
   }
 
-  /** La acción de una columna según quién mira (la misma puerta que ya usaba el cupo). */
-  function accionDe(codigo: CodigoContratable) {
+  /** La acción del plan Profesional según quién mira (la misma puerta que ya usaba el cupo). */
+  function accionDelProfesional() {
     if (yaFundador) {
       return <p className="plan-letra-chica">Ya tienes el plan fundador.</p>
     }
@@ -333,12 +328,11 @@ export function Planes() {
       return (
         <button
           type="button"
-          // El ámbar es solo para la acción principal: la del plan que se destaca.
-          className={codigo === CODIGO_PROFESIONAL ? 'boton boton--amarillo boton--lleno' : 'boton boton--lleno'}
-          onClick={() => void contratar(codigo)}
-          disabled={contratando !== null}
+          className="boton boton--amarillo boton--lleno"
+          onClick={() => void contratar()}
+          disabled={contratando}
         >
-          {contratando === codigo ? 'Abriendo el pago…' : 'Contratar'}
+          {contratando ? 'Abriendo el pago…' : 'Contratar'}
         </button>
       )
     }
@@ -458,7 +452,7 @@ export function Planes() {
         <h1>Planes y precios</h1>
         <p className="planes-bajada">
           Quien busca no paga nunca, ni un peso. Aparecer en las búsquedas también es gratis para
-          ti: pagas solo si quieres sumar un plan, y como fundador tus primeros 3 meses son gratis.
+          ti: pagas solo si quieres sumar un plan, y como fundador no pagas nada los primeros meses.
         </p>
       </header>
 
@@ -476,7 +470,7 @@ export function Planes() {
               <p>
                 <strong>Ya tienes tu cupo de fundador.</strong>
                 {suscripcion?.enPrueba && suscripcion.vigenteHasta
-                  ? <> Tus 3 meses gratis duran hasta el {fechaLarga(suscripcion.vigenteHasta) ?? 'fin del período'}.</>
+                  ? <> Tus meses gratis duran hasta el {fechaLarga(suscripcion.vigenteHasta) ?? 'fin del período'}.</>
                   : <> Pagas {pesos(fundador.precioMensual)} al mes, para siempre.</>}
               </p>
             </div>
@@ -505,7 +499,7 @@ export function Planes() {
               <p>
                 <strong>Tu cupo N° {tomado.numero} está reservado hasta las {hora(tomado.reservadoHasta)}.</strong>
                 {' '}Para que quede tuyo, inscribe tu tarjeta en Flow antes de esa hora. Hoy no
-                se te cobra nada: tus 3 meses gratis empiezan cuando la tarjeta queda inscrita.
+                se te cobra nada: tus meses gratis empiezan cuando la tarjeta queda inscrita.
               </p>
               <p>{AVISO_VERIFICACION}</p>
               <p>Si no la inscribes a tiempo, el cupo vuelve a quedar libre para otra persona.</p>
@@ -542,8 +536,8 @@ export function Planes() {
               </button>
               <p className="plan-letra-chica">
                 Te guardamos el cupo 30 minutos para que inscribas tu tarjeta en Flow. Hoy no se
-                te cobra nada: tus primeros 3 meses son gratis y empiezan cuando la tarjeta queda
-                inscrita. Después, {pesos(fundador.precioMensual)} al mes mientras mantengas tu
+                te cobra nada: tienes 3 meses gratis desde que la tarjeta queda inscrita, y nunca
+                pagas antes del 9 de abril de 2027. Después, {pesos(fundador.precioMensual)} al mes mientras mantengas tu
                 suscripción. {AVISO_VERIFICACION}
               </p>
             </>
@@ -570,17 +564,13 @@ export function Planes() {
       )}
 
       <div className="planes-rejilla">
-        {esencial !== null && (
-          <ColumnaDePlan
-            codigo={esencial.codigo}
-            nombre={esencial.nombre}
-            descripcion={esencial.descripcion}
-            precio={esencial.precioMensual}
-            items={caracteristicasDe(esencial)}
-          >
-            {accionDe(CODIGO_ESENCIAL)}
-          </ColumnaDePlan>
-        )}
+        <ColumnaDePlan
+          codigo="gratis"
+          nombre="Gratis"
+          descripcion="Tu ficha en ZASS!, sin pagar y sin plazo."
+          precio={0}
+          items={GRATIS}
+        />
         {profesional !== null && (
           <ColumnaDePlan
             codigo={profesional.codigo}
@@ -590,7 +580,7 @@ export function Planes() {
             items={caracteristicasDe(profesional)}
             destacada
           >
-            {accionDe(CODIGO_PROFESIONAL)}
+            {accionDelProfesional()}
           </ColumnaDePlan>
         )}
         <ColumnaDePlan
@@ -607,31 +597,10 @@ export function Planes() {
         <p className="aviso aviso--error" role="alert">{errorAlContratar}</p>
       )}
 
-      {puerta === 'puede' && (esencial !== null || profesional !== null) && (
+      {puerta === 'puede' && profesional !== null && (
         <section className="planes-cupon" aria-labelledby="cupon-titulo">
           <h2 id="cupon-titulo">¿Tienes un código de descuento?</h2>
           <form onSubmit={(e) => void aplicarCupon(e)}>
-            <fieldset className="cupon-plan">
-              <legend>¿Para qué plan?</legend>
-              {profesional !== null && (
-                <label>
-                  <input
-                    type="radio" name="plan-del-cupon" checked={planElegido === CODIGO_PROFESIONAL}
-                    onChange={() => elegirParaElCupon(CODIGO_PROFESIONAL)}
-                  />
-                  {profesional.nombre}
-                </label>
-              )}
-              {esencial !== null && (
-                <label>
-                  <input
-                    type="radio" name="plan-del-cupon" checked={planElegido === CODIGO_ESENCIAL}
-                    onChange={() => elegirParaElCupon(CODIGO_ESENCIAL)}
-                  />
-                  {esencial.nombre}
-                </label>
-              )}
-            </fieldset>
             <label htmlFor="cupon">Código de descuento</label>
             <input
               id="cupon"
@@ -712,7 +681,7 @@ export function PlanesListo() {
           {esCobro
             ? <>Tu suscripción quedó activa. Lo puedes ver en <Link to="/mi-ficha">Mi ficha</Link>.</>
             : <>Tu cupo de fundador queda asegurado. No se cobró nada: el primer cobro llega cuando
-              terminen tus 3 meses gratis. Lo puedes ver en <Link to="/mi-ficha">Mi ficha</Link>.</>}
+              terminen tus meses gratis. Lo puedes ver en <Link to="/mi-ficha">Mi ficha</Link>.</>}
         </p>
       )}
       {caso === 'rechazado' && (

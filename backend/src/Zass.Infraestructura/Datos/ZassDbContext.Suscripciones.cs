@@ -34,7 +34,7 @@ public partial class ZassDbContext : DbContext
             // TBL-02. Sin el de prueba, IniciarPruebaAsync no tiene con que arrancar
             // y NADIE llegaria nunca a estar vigente, o sea, nadie tendria agenda en
             // linea. Los de pago son la salida de la
-            // prueba: mensual es el precio normal; fundador son los primeros 50
+            // prueba: profesional es el precio normal; fundador son los primeros 50
             // cupos a precio de lanzamiento (el cupo vive en su propia tabla, con
             // sus 50 filas sembradas; RN-S7-06).
             e.HasData(
@@ -43,7 +43,7 @@ public partial class ZassDbContext : DbContext
                     Id = 1,
                     Codigo = "prueba",
                     Nombre = "Prueba",
-                    Descripcion = "30 días para publicar tu perfil y aparecer en las búsquedas.",
+                    Descripcion = "30 días para probar la agenda en línea. Publicar tu ficha y aparecer en las búsquedas es gratis.",
                     PrecioMensual = 0,
                     DiasPrueba = 30,
                     MaxServicios = 10,
@@ -65,7 +65,7 @@ public partial class ZassDbContext : DbContext
                     MaxServicios = 5,
                     MaxTarjetas = 1,
                     PermiteCredenciales = true,
-                    Activo = true,
+                    Activo = false,
                     MaxFotosTrabajos = 0,
                     PermiteEstadisticas = false,
                     VerificacionPrioritaria = false,
@@ -76,7 +76,7 @@ public partial class ZassDbContext : DbContext
                     Codigo = "fundador",
                     Nombre = "ZASS! Fundador",
                     Descripcion = "Todo lo del plan Profesional a precio de lanzamiento, congelado mientras mantengas tu suscripción activa. Solo para las primeras 50 personas.",
-                    PrecioMensual = 5990,
+                    PrecioMensual = 3990,
                     DiasPrueba = 0,
                     MaxServicios = 15,
                     MaxTarjetas = 3,
@@ -91,8 +91,8 @@ public partial class ZassDbContext : DbContext
                     Id = 4,
                     Codigo = "profesional",
                     Nombre = "ZASS! Profesional",
-                    Descripcion = "Para quien vive de su trabajo: estadísticas de tu ficha, fotos de tus trabajos, verificación prioritaria, hasta 15 servicios y 3 tarjetas.",
-                    PrecioMensual = 12990,
+                    Descripcion = "Para quien vive de su trabajo: agenda en línea, sello Verificado, estadísticas de tu ficha, fotos de tus trabajos, hasta 15 servicios y 3 tarjetas.",
+                    PrecioMensual = 5990,
                     DiasPrueba = 0,
                     MaxServicios = 15,
                     MaxTarjetas = 3,
@@ -223,8 +223,8 @@ public partial class ZassDbContext : DbContext
 
             // El cupon del lanzamiento, sembrado con el esquema como los planes: 30 % sobre
             // el primer mes PAGADO (decision de Pablo, 13-nov-2026; el 12-nov habia dicho
-            // 20 % y lo subio). Sobre el mensual de 7990 son 2397 y el total queda en 5593;
-            // sobre el fundador congelado de 5990 son 1797 y el total 4193.
+            // 20 % y lo subio). Sobre el Profesional de 5990 son 1797 y el total queda en 4193;
+            // sobre el fundador congelado de 3990 son 1197 y el total 2793.
             //
             // El codigo dice el porcentaje a proposito: un LANZAMIENTO20 que descontara 30
             // seria una trampa para quien lea esta fila en seis meses.

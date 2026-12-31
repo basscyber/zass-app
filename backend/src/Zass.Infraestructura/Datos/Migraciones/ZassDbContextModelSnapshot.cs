@@ -6902,7 +6902,7 @@ namespace Zass.Infraestructura.Datos.Migraciones
                             Id = (short)1,
                             Activo = true,
                             Codigo = "prueba",
-                            Descripcion = "30 días para publicar tu perfil y aparecer en las búsquedas.",
+                            Descripcion = "30 días para probar la agenda en línea. Publicar tu ficha y aparecer en las búsquedas es gratis.",
                             DiasPrueba = (short)30,
                             MaxFotosTrabajos = 0,
                             MaxServicios = 10,
@@ -6916,7 +6916,7 @@ namespace Zass.Infraestructura.Datos.Migraciones
                         new
                         {
                             Id = (short)2,
-                            Activo = true,
+                            Activo = false,
                             Codigo = "mensual",
                             Descripcion = "Para empezar: tu ficha en la búsqueda, agenda en línea, reseñas y sello Verificado. Hasta 5 servicios.",
                             DiasPrueba = (short)0,
@@ -6942,7 +6942,7 @@ namespace Zass.Infraestructura.Datos.Migraciones
                             Nombre = "ZASS! Fundador",
                             PermiteCredenciales = true,
                             PermiteEstadisticas = true,
-                            PrecioMensual = 5990,
+                            PrecioMensual = 3990,
                             VerificacionPrioritaria = true
                         },
                         new
@@ -6950,7 +6950,7 @@ namespace Zass.Infraestructura.Datos.Migraciones
                             Id = (short)4,
                             Activo = true,
                             Codigo = "profesional",
-                            Descripcion = "Para quien vive de su trabajo: estadísticas de tu ficha, fotos de tus trabajos, verificación prioritaria, hasta 15 servicios y 3 tarjetas.",
+                            Descripcion = "Para quien vive de su trabajo: agenda en línea, sello Verificado, estadísticas de tu ficha, fotos de tus trabajos, hasta 15 servicios y 3 tarjetas.",
                             DiasPrueba = (short)0,
                             MaxFotosTrabajos = 12,
                             MaxServicios = 15,
@@ -6958,7 +6958,7 @@ namespace Zass.Infraestructura.Datos.Migraciones
                             Nombre = "ZASS! Profesional",
                             PermiteCredenciales = true,
                             PermiteEstadisticas = true,
-                            PrecioMensual = 12990,
+                            PrecioMensual = 5990,
                             VerificacionPrioritaria = true
                         },
                         new

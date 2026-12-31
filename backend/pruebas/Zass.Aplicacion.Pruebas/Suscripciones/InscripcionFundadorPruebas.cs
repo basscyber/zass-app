@@ -22,7 +22,7 @@ namespace Zass.Aplicacion.Pruebas.Suscripciones;
 /// </summary>
 public class InscripcionFundadorPruebas
 {
-    private static readonly DateTime Ahora = new(2026, 11, 13, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Ahora = new(2028, 11, 13, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly BaseEnMemoria _base = new();
     private readonly RelojFijo _reloj = new(Ahora);
@@ -592,6 +592,30 @@ public class InscripcionFundadorPruebas
         Assert.Empty(_base.Pagos);
     }
 
+    /// <summary>
+    /// Decision de Pablo (30-dic-2026): los fundadores no pagan antes del 8-abr-2027 inclusive,
+    /// hora de Chile. Quien entra tarde conserva sus 90 dias completos. Fechas escritas a mano.
+    /// </summary>
+    [Theory]
+    [InlineData("2026-12-31T12:00:00Z", "2027-04-09T03:59:59Z")]
+    [InlineData("2027-01-09T03:59:58Z", "2027-04-09T03:59:59Z")]
+    [InlineData("2027-01-09T04:00:00Z", "2027-04-09T04:00:00Z")]
+    [InlineData("2027-03-08T12:00:00Z", "2027-06-06T12:00:00Z")]
+    public async Task El_fundador_no_paga_antes_del_8_de_abril_ni_antes_de_90_dias(string inscribe, string hasta)
+    {
+        static DateTime Utc(string iso) => DateTime.Parse(iso,
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AdjustToUniversal);
+        _reloj.Avanzar(Utc(inscribe) - _reloj.Ahora);
+        var perfil = await UnFundadorConCupoReservado(vigenteHasta: _reloj.Ahora.AddDays(3));
+        await _cobros.IniciarInscripcionFundadorAsync(perfil.Id, "k1");
+        LaPasarelaResponde(ElIntento());
+
+        await _cobros.ConfirmarAsync(UnAviso());
+
+        Assert.Equal(Utc(hasta), SuscripcionDe(perfil.Id).VigenteHasta);
+    }
+
     [Fact]
     public async Task Quien_viene_del_plan_inicial_sigue_recibiendo_su_mes_gratis()
     {
@@ -712,7 +736,7 @@ public class InscripcionFundadorPruebas
 
         Assert.False(r.Exito);
         Assert.Equal(Fallas.Conflicto, r.Codigo);
-        Assert.Contains("mensual", r.Mensaje!);
+        Assert.Contains("plan Profesional", r.Mensaje!);
         Assert.Equal((short)1, SuscripcionDe(perfil.Id).PlanId);
     }
 

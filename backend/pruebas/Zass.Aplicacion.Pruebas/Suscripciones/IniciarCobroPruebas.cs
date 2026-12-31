@@ -262,7 +262,7 @@ public class IniciarCobroPruebas
 
         Assert.False(r.Exito);
         Assert.Equal(Fallas.Conflicto, r.Codigo);
-        Assert.Contains("mensual", r.Mensaje!);
+        Assert.Contains("plan Profesional", r.Mensaje!);
         Assert.Empty(_base.IntentosDePago);           // ni un intento huerfano
         Assert.Equal(0, _pasarela.CobrosPedidos);
     }

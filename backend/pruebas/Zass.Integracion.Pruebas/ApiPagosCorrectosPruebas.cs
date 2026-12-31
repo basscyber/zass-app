@@ -105,10 +105,10 @@ public class ApiPagosCorrectosPruebas : IAsyncLifetime
             perfil.NombrePublico = "Estudio N3";
             perfil.Estado = EstadoPerfil.Publicado;
             perfil.PublicadoEn = DateTime.UtcNow.AddDays(-2);
-            var mensual = await ctx.Planes.FirstAsync(p => p.Codigo == "mensual");
+            var profesional = await ctx.Planes.FirstAsync(p => p.Codigo == "profesional");
             var s = new Suscripcion
             {
-                PerfilPrestadorId = perfil.Id, PlanId = mensual.Id,
+                PerfilPrestadorId = perfil.Id, PlanId = profesional.Id,
                 Estado = EstadoSuscripcion.Activa,
                 IniciaEn = Vence.AddMonths(-1), VigenteHasta = Vence,
                 ReferenciaPasarela = "medio-inscrito-n3",

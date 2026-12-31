@@ -8,10 +8,10 @@ using Zass.Infraestructura.Datos.Repositorios;
 namespace Zass.Integracion.Pruebas;
 
 /// <summary>
-/// T67 (decisión de Pablo, 20-nov-2026): tres planes. Esencial $7.990 (5 servicios, 1 tarjeta),
-/// Profesional $12.990 (15 servicios, 3 tarjetas, estadísticas, 12 fotos, verificación
-/// prioritaria) y Equipo $24.990, inactivo («próximamente»). El Fundador recibe todo lo del
-/// Profesional. Contra la base real, después de la migración PlanesEsencialProfesionalEquipo.
+/// Decisión de Pablo del 30-dic-2026: un solo plan pagado, el Profesional a $5.990, y el
+/// Fundador a $3.990 con todo lo del Profesional. El Esencial se retiró (aparecer es gratis) y
+/// el Equipo ($24.990) sigue inactivo. Contra la base real, después de la migración
+/// PreciosDeDiciembre. Los precios van escritos a mano: son lo que se cobra de verdad.
 ///
 /// Ninguna de estas pruebas escribe en la base.
 /// </summary>
@@ -56,7 +56,7 @@ public class TresPlanesPruebas : IAsyncLifetime
         var planes = await PlanesPublicadosAsync();
 
         var profesional = Plan(planes, "profesional");
-        Assert.Equal(12990, profesional.GetProperty("precioMensual").GetInt32());
+        Assert.Equal(5990, profesional.GetProperty("precioMensual").GetInt32());
         Assert.Equal(15, profesional.GetProperty("maxServicios").GetInt32());
         Assert.Equal(3, profesional.GetProperty("maxTarjetas").GetInt32());
         Assert.Equal(12, profesional.GetProperty("maxFotosTrabajos").GetInt32());
@@ -67,18 +67,16 @@ public class TresPlanesPruebas : IAsyncLifetime
         Assert.DoesNotContain(planes, p => p.GetProperty("codigo").GetString() == "equipo");
     }
 
+    /// <summary>Retirado del catálogo Y del cobro. La fila queda: los pagos viejos la nombran.</summary>
     [Fact]
-    public async Task P1b_el_Esencial_es_el_plan_mensual_con_5_servicios_y_sin_extras()
+    public async Task P1b_el_Esencial_ya_no_se_ofrece_ni_se_puede_contratar()
     {
-        var esencial = Plan(await PlanesPublicadosAsync(), "mensual");
+        Assert.DoesNotContain(await PlanesPublicadosAsync(),
+            p => p.GetProperty("codigo").GetString() == "mensual");
 
-        Assert.Equal("ZASS! Esencial", esencial.GetProperty("nombre").GetString());
-        Assert.Equal(7990, esencial.GetProperty("precioMensual").GetInt32());
-        Assert.Equal(5, esencial.GetProperty("maxServicios").GetInt32());
-        Assert.Equal(1, esencial.GetProperty("maxTarjetas").GetInt32());
-        Assert.Equal(0, esencial.GetProperty("maxFotosTrabajos").GetInt32());
-        Assert.False(esencial.GetProperty("permiteEstadisticas").GetBoolean());
-        Assert.False(esencial.GetProperty("verificacionPrioritaria").GetBoolean());
+        using var ctx = ContextoDePrueba.Crear();
+        Assert.Null(await new RepositorioSuscripcionesEfCore(ctx).PlanPorCodigoAsync("mensual"));
+        Assert.True(await ctx.Planes.AnyAsync(p => p.Codigo == "mensual"));
     }
 
     // ------------------------------------------- lo que se puede contratar, en la base
@@ -96,7 +94,7 @@ public class TresPlanesPruebas : IAsyncLifetime
 
         var profesional = await repo.PlanPorCodigoAsync("profesional");
         Assert.NotNull(profesional);
-        Assert.Equal(12990, profesional!.PrecioMensual);
+        Assert.Equal(5990, profesional!.PrecioMensual);
 
         // Y el Equipo sí existe en el catálogo, con sus datos, listo para cuando se abra.
         var equipo = await ctx.Planes.SingleAsync(p => p.Codigo == "equipo");
@@ -112,7 +110,7 @@ public class TresPlanesPruebas : IAsyncLifetime
         var fundador = await ctx.Planes.SingleAsync(p => p.Codigo == "fundador");
         var profesional = await ctx.Planes.SingleAsync(p => p.Codigo == "profesional");
 
-        Assert.Equal(5990, fundador.PrecioMensual);
+        Assert.Equal(3990, fundador.PrecioMensual);
         Assert.Equal(profesional.MaxServicios, fundador.MaxServicios);
         Assert.Equal(profesional.MaxTarjetas, fundador.MaxTarjetas);
         Assert.Equal(profesional.MaxFotosTrabajos, fundador.MaxFotosTrabajos);

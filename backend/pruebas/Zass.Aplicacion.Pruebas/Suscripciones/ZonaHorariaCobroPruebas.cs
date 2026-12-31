@@ -92,19 +92,19 @@ public class ZonaHorariaCobroPruebas
 
     // ================================================================ Escenario base
     //
-    // Las pruebas usan el 30 de noviembre de 2026 a las 23:30 de Chile como momento
-    // de inscripción del fundador. En UTC eso es 02:30 del 1 de diciembre de 2026
+    // Las pruebas usan el 30 de noviembre de 2028 a las 23:30 de Chile como momento
+    // de inscripción del fundador. En UTC eso es 02:30 del 1 de diciembre de 2028
     // (Chile está en horario de verano UTC-3 en noviembre).
     //
     // Los 3 meses gratis vencen 90 días exactos después a la MISMA HORA: 28 de febrero
-    // de 2027 a las 23:30 de Chile = 1 de marzo a las 02:30 UTC.
+    // de 2029 a las 23:30 de Chile = 1 de marzo a las 02:30 UTC.
     //
     // La ventana de cobro (7 días antes) es desde el 21 de febrero a las 23:30
     // de Chile = 22 de febrero 02:30 UTC.
 
-    private static readonly DateTime InscripcionChile = ChileAUtc(2026, 11, 30, 23, 30); // 2026-12-01 02:30:00 UTC
-    private static readonly DateTime FinMesGratisChile = InscripcionChile.AddDays(90);   // 2027-03-01 02:30:00 UTC
-    private static readonly DateTime VentanaCobroInicioChile = FinMesGratisChile.AddDays(-7); // 2027-02-22 02:30:00 UTC
+    private static readonly DateTime InscripcionChile = ChileAUtc(2028, 11, 30, 23, 30); // 2028-12-01 02:30:00 UTC
+    private static readonly DateTime FinMesGratisChile = InscripcionChile.AddDays(90);   // 2029-03-01 02:30:00 UTC
+    private static readonly DateTime VentanaCobroInicioChile = FinMesGratisChile.AddDays(-7); // 2029-02-22 02:30:00 UTC
 
     private BaseEnMemoria MontarBase(out RelojFijo reloj, out PasarelaFalsa pasarela,
         out ServicioSuscripciones suscripciones, out ServicioCobros cobros)
@@ -187,7 +187,7 @@ public class ZonaHorariaCobroPruebas
 
         // Verificar en hora de Chile: debe ser 28-feb a las 23:30
         var enChile = UtcAChile(s.VigenteHasta);
-        Assert.Equal(new DateTime(2027, 2, 28, 23, 30, 0), enChile);
+        Assert.Equal(new DateTime(2029, 2, 28, 23, 30, 0), enChile);
     }
 
     /// <summary>
@@ -205,9 +205,9 @@ public class ZonaHorariaCobroPruebas
     /// y la prueba en entorno hostil puede comportarse distinto.
     /// </summary>
     [Theory]
-    [InlineData(2027, 2, 21, 23, 30, true, "Exactamente 7 días antes a las 23:30 Chile")]  // límite exacto
-    [InlineData(2027, 2, 22, 0, 30, true, "1 hora después del límite (00:30 Chile del 22)")] // dentro de la ventana
-    [InlineData(2027, 2, 21, 22, 30, false, "1 hora antes del límite (22:30 Chile del 21)")] // fuera de la ventana
+    [InlineData(2029, 2, 21, 23, 30, true, "Exactamente 7 días antes a las 23:30 Chile")]  // límite exacto
+    [InlineData(2029, 2, 22, 0, 30, true, "1 hora después del límite (00:30 Chile del 22)")] // dentro de la ventana
+    [InlineData(2029, 2, 21, 22, 30, false, "1 hora antes del límite (22:30 Chile del 21)")] // fuera de la ventana
     public async Task Ventana_de_7_dias_antes_en_limite_exacto(
         int ano, int mes, int dia, int hora, int minuto, bool debeCobrar, string descripcion)
     {
@@ -268,7 +268,7 @@ public class ZonaHorariaCobroPruebas
         s.ReferenciaPasarela = "medio-inscrito";
 
         // Primera corrida: 20:30 de Chile del 22-feb = 23:30 UTC del 22-feb
-        var primeraCorrida = ChileAUtc(2027, 2, 22, 20, 30);
+        var primeraCorrida = ChileAUtc(2029, 2, 22, 20, 30);
         PonerReloj(reloj, primeraCorrida);
         _output.WriteLine($"Primera corrida: {primeraCorrida:o} UTC ({UtcAChile(primeraCorrida):o} Chile)");
 
@@ -288,7 +288,7 @@ public class ZonaHorariaCobroPruebas
 
         // Segunda corrida: 23:30 de Chile del 22-feb = 02:30 UTC del 23-feb
         // En Chile es el MISMO día (22-feb), en UTC es el día SIGUIENTE (23-feb)
-        var segundaCorrida = ChileAUtc(2027, 2, 22, 23, 30);
+        var segundaCorrida = ChileAUtc(2029, 2, 22, 23, 30);
         PonerReloj(reloj, segundaCorrida);
         _output.WriteLine($"Segunda corrida: {segundaCorrida:o} UTC ({UtcAChile(segundaCorrida):o} Chile)");
 
@@ -385,14 +385,14 @@ public class ZonaHorariaCobroPruebas
         Assert.Equal(finEsperado, s.VigenteHasta);
 
         var finEnChile = UtcAChile(s.VigenteHasta);
-        Assert.Equal(new DateTime(2027, 2, 28, 23, 30, 0), finEnChile);
+        Assert.Equal(new DateTime(2029, 2, 28, 23, 30, 0), finEnChile);
         _output.WriteLine($"3 meses gratis vencen: {finEnChile:o} Chile ({s.VigenteHasta:o} UTC)");
 
         // Poner medio de pago
         s.ReferenciaPasarela = "medio-inscrito";
 
         // 2. Avanzar a 7 días antes del vencimiento: 23-dic 23:30 Chile = 24-dic 02:30 UTC
-        var momentoCobro = VentanaCobroInicioChile; // 2027-02-22 02:30:00 UTC = 21-feb 23:30 Chile
+        var momentoCobro = VentanaCobroInicioChile; // 2029-02-22 02:30:00 UTC = 21-feb 23:30 Chile
         PonerReloj(reloj, momentoCobro);
 
         _output.WriteLine($"Momento cobro: {momentoCobro:o} UTC ({UtcAChile(momentoCobro):o} Chile)");
@@ -425,11 +425,11 @@ public class ZonaHorariaCobroPruebas
 
         // 6. Verificar que la suscripción se extendió un mes desde el vencimiento original
         var sDespues = baseEnMemoria.Suscripciones.Single(x => x.PerfilPrestadorId == perfil.Id);
-        var vigenciaEsperada = finEsperado.AddMonths(1); // 2027-04-01 02:30 UTC = 31-mar 23:30 Chile
+        var vigenciaEsperada = finEsperado.AddMonths(1); // 2029-04-01 02:30 UTC = 31-mar 23:30 Chile
         Assert.Equal(vigenciaEsperada, sDespues.VigenteHasta);
 
         var vigenciaEnChile = UtcAChile(sDespues.VigenteHasta);
-        Assert.Equal(new DateTime(2027, 3, 31, 23, 30, 0), vigenciaEnChile);
+        Assert.Equal(new DateTime(2029, 3, 31, 23, 30, 0), vigenciaEnChile);
         _output.WriteLine($"Nueva vigencia: {vigenciaEnChile:o} Chile ({sDespues.VigenteHasta:o} UTC)");
     }
 
@@ -464,7 +464,7 @@ public class ZonaHorariaCobroPruebas
         baseEnMemoria.Suscripciones.Add(suscripcion);
 
         // Poner reloj en el momento de inscripción como fundador
-        PonerReloj(reloj, InscripcionChile); // 2026-12-01 02:30 UTC
+        PonerReloj(reloj, InscripcionChile); // 2028-12-01 02:30 UTC
 
         // Llamar directamente a PasarAFundadorConMesGratisAsync (simula inscripción fundador)
         var resultado = await suscripciones.PasarAFundadorConMesGratisAsync(suscripcion.Id, "medio-inscrito");
@@ -478,7 +478,7 @@ public class ZonaHorariaCobroPruebas
 
         // Verificar en hora de Chile: 28-feb a las 23:30
         var enChile = UtcAChile(s.VigenteHasta);
-        Assert.Equal(new DateTime(2027, 2, 28, 23, 30, 0), enChile);
+        Assert.Equal(new DateTime(2029, 2, 28, 23, 30, 0), enChile);
         _output.WriteLine($"3 meses gratis fundador vencen: {enChile:o} Chile ({s.VigenteHasta:o} UTC)");
     }
 }

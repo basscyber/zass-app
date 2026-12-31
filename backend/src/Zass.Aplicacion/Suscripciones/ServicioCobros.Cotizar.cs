@@ -66,7 +66,7 @@ public sealed partial class ServicioCobros : IServicioCobros
             if (!estado.Valor!.Abierto)
                 return Resultado.Falla<Calculo>(
                     Fallas.Conflicto,
-                    estado.Valor.Mensaje + " Puedes suscribirte al plan mensual.");
+                    estado.Valor.Mensaje + " Puedes suscribirte al plan Profesional.");
         }
 
         var yaPago = await _repo.TuvoMesPagadoAsync(perfilPrestadorId, ct);

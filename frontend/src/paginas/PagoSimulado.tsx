@@ -89,7 +89,7 @@ export function PagoSimulado() {
       <p className="bloque-texto">
         {esCobro
           ? `Al confirmar, se cobran $${Number(monto).toLocaleString('es-CL')} a tu tarjeta.`
-          : 'Al inscribirlo, tu cupo de fundador queda asegurado para cuando terminen tus 3 meses gratis. Hoy no se te cobra nada.'}
+          : 'Al inscribirlo, tu cupo de fundador queda asegurado para cuando terminen tus meses gratis. Hoy no se te cobra nada.'}
       </p>
 
       <div className="pago-acciones">

@@ -103,7 +103,7 @@ public class ApiCobrosClaveReservadaPruebas : IAsyncLifetime
         var suscripcion = new Suscripcion
         {
             PerfilPrestadorId = perfil.Id,
-            PlanId = 2,                                   // mensual
+            PlanId = 4,                                   // profesional
             Estado = EstadoSuscripcion.Activa,
             IniciaEn = VenceLaVictima.AddMonths(-1),
             VigenteHasta = VenceLaVictima,
@@ -209,7 +209,7 @@ public class ApiCobrosClaveReservadaPruebas : IAsyncLifetime
         var clave = ServicioCobros.ClaveDeCobroAutomatico(victima.Id, victima.VigenteHasta);
 
         var r = await PostConClaveAsync(atacante, "/api/mi/cobros", clave,
-            new { codigoPlan = "mensual", codigoCupon = (string?)null });
+            new { codigoPlan = "profesional", codigoCupon = (string?)null });
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("reservado", await r.Content.ReadAsStringAsync());

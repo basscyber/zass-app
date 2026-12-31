@@ -300,7 +300,7 @@ public class IntentoDePago
 /// El detalle que hay que tener presente para no equivocarse: el primer mes de vida de
 /// la cuenta es gratis (la suscripcion 'Prueba' de 30 dias que crea IniciarPruebaAsync),
 /// asi que el cupon cae sobre el SEGUNDO mes, que es el primero que se cobra. Sobre el
-/// precio fundador congelado de 5990 eso son 4193: 1797 de descuento, truncado hacia
+/// precio fundador congelado de 3990 eso son 2793: 1197 de descuento, truncado hacia
 /// abajo. (Este numero decia 4792 hasta el 14-nov-2026, que era el del 20 % que Pablo
 /// descarto el 13: el porcentaje cambio en la fila sembrada y el comentario se quedo.)
 /// </summary>
@@ -327,7 +327,7 @@ public class Cupon
     /// <summary>
     /// Lo que descuenta sobre un monto. Division entera: el descuento se trunca, nunca
     /// se redondea hacia arriba, para que el cobro no pueda salir mayor que el precio.
-    /// Con 30 % sobre 5990 da 1797 exacto, y sobre 7990 da 2397.
+    /// Con 30 % sobre 5990 da 1797 exacto, y sobre 3990 da 1197.
     /// </summary>
     public int DescuentoSobre(int monto) =>
         monto <= 0 ? 0 : monto * PorcentajeDescuento / 100;

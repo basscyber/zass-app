@@ -185,7 +185,7 @@ describe('Planes', () => {
     expect(screen.getByText('37')).toBeTruthy()
   })
 
-  it('JQ-17: las tres columnas van Gratis, Profesional, Equipo; «El más elegido» solo en el Profesional', async () => {
+  it('JQ-17: las tres columnas van Gratis, Profesional, Equipo; ninguna dice «El más elegido»', async () => {
     pintar()
     await screen.findByText('ZASS! Profesional')
 
@@ -194,9 +194,10 @@ describe('Planes', () => {
     expect(columnas.map((c) => c.getAttribute('aria-labelledby'))).toEqual([
       'plan-gratis', 'plan-profesional', 'plan-equipo',
     ])
-    const conEtiqueta = columnas.filter((c) => within(c).queryByText('El más elegido') !== null)
-    expect(conEtiqueta).toHaveLength(1)
-    expect(conEtiqueta[0].getAttribute('aria-labelledby')).toBe('plan-profesional')
+    // Nadie ha elegido un plan todavía: decirlo sería publicidad engañosa (Pablo, 31-dic-2026).
+    expect(screen.queryByText(/más elegido/i)).toBeNull()
+    // El Profesional sigue resaltado, sin esa frase.
+    expect(columnas.map((c) => c.classList.contains('plan-columna--destacada'))).toEqual([false, true, false])
     // Las columnas se nombran por su título: son regiones de verdad para el lector de pantalla.
     expect(screen.getByRole('region', { name: 'ZASS! Profesional' })).toBeTruthy()
   })
@@ -312,6 +313,16 @@ describe('Planes', () => {
     // Quien tiene sello sale antes: la frase vieja dejó de ser cierta.
     expect(document.body.textContent).not.toMatch(/Ningún plan compra/)
     expect(document.body.textContent).not.toMatch(/Verificación prioritaria/)
+  })
+
+  it('aparecer primero es del plan pagado, y dice que lleva la etiqueta «Destacado»', async () => {
+    pintar()
+    const gratis = await screen.findByRole('region', { name: 'Gratis' })
+    const profesional = screen.getByRole('region', { name: 'ZASS! Profesional' })
+    const texto = 'Apareces primero, con la etiqueta «Destacado»'
+
+    expect(within(gratis).getByText(texto).closest('li')?.textContent).toMatch(/^No incluye/)
+    expect(within(profesional).getByText(texto).closest('li')?.textContent).toMatch(/^Incluye/)
   })
 
   it('sin cupos el plan fundador aparece cerrado y SIN botón', async () => {

@@ -254,7 +254,8 @@ public sealed class ServicioBusqueda : IServicioBusqueda
             // RN-S5-11: con menos de 3 resenas el promedio no es publico.
             f.TotalResenas >= 3 ? f.PromedioCalificacion : null,
             f.TotalResenas,
-            f.PrecioDesde)).ToList();
+            f.PrecioDesde,
+            f.Destacado)).ToList();
 
         return Resultado.Ok(new PaginaDeTexto(
             resultados, total, pagina, hayMas, orden, conUbicacion,
@@ -380,7 +381,8 @@ public sealed class ServicioBusqueda : IServicioBusqueda
             // (ReputacionOrden), y asi un -1 de ordenar nunca puede llegar al cliente.
             f.TotalResenas >= 3 ? f.PromedioCalificacion : null,
             f.TotalResenas,
-            criterios.QuienBuscaPerfilId is not null && f.Id == criterios.QuienBuscaPerfilId)).ToList();
+            criterios.QuienBuscaPerfilId is not null && f.Id == criterios.QuienBuscaPerfilId,
+            f.Destacado)).ToList();
 
         var siguiente = hayMas && pagina.Count > 0
             ? EscribirCursor(pagina[^1], ordenadoPorDistancia)
@@ -404,17 +406,18 @@ public sealed class ServicioBusqueda : IServicioBusqueda
     // alguien. Va en Base64 para que nadie lo lea como una invitacion a fabricarlo a mano,
     // no por seguridad: lo que contiene es publico y de todas formas se valida.
     //
-    //   por distancia:  d|tramo|verificado|reputacion|resenas|id
-    //   por zona:       r|verificado|reputacion|resenas|id
+    //   por distancia:  d|tramo|destacado|verificado|reputacion|resenas|id
+    //   por zona:       r|destacado|verificado|reputacion|resenas|id
 
     private static string EscribirCursor(FilaDeBusqueda ultima, bool porDistancia)
     {
+        var destacado = ultima.Destacado ? 1 : 0;
         var verificada = ultima.TieneVerificada ? 1 : 0;
         var texto = porDistancia
             ? string.Create(CultureInfo.InvariantCulture,
-                $"d|{ultima.Tramo ?? 0}|{verificada}|{ultima.ReputacionOrden:0.###}|{ultima.TotalResenas}|{ultima.Id}")
+                $"d|{ultima.Tramo ?? 0}|{destacado}|{verificada}|{ultima.ReputacionOrden:0.###}|{ultima.TotalResenas}|{ultima.Id}")
             : string.Create(CultureInfo.InvariantCulture,
-                $"r|{verificada}|{ultima.ReputacionOrden:0.###}|{ultima.TotalResenas}|{ultima.Id}");
+                $"r|{destacado}|{verificada}|{ultima.ReputacionOrden:0.###}|{ultima.TotalResenas}|{ultima.Id}");
 
         return Convert.ToBase64String(Encoding.UTF8.GetBytes(texto));
     }
@@ -429,7 +432,7 @@ public sealed class ServicioBusqueda : IServicioBusqueda
 
         var partes = Partes(cursor);
         var letra = porDistancia ? "d" : "r";
-        var esperadas = porDistancia ? 6 : 5;
+        var esperadas = porDistancia ? 7 : 6;
 
         // Un cursor de una busqueda por distancia no sirve en una por zona, y al reves: el
         // orden es otro y la fila a la que apunta no significa lo mismo. Aceptarlo
@@ -445,7 +448,9 @@ public sealed class ServicioBusqueda : IServicioBusqueda
             tramo = t;
         }
 
-        if (!int.TryParse(partes[i++], NumberStyles.Integer, CultureInfo.InvariantCulture, out var verificada)
+        if (!int.TryParse(partes[i++], NumberStyles.Integer, CultureInfo.InvariantCulture, out var destacado)
+            || destacado is not (0 or 1)
+            || !int.TryParse(partes[i++], NumberStyles.Integer, CultureInfo.InvariantCulture, out var verificada)
             || verificada is not (0 or 1)
             || !decimal.TryParse(partes[i++], NumberStyles.Float, CultureInfo.InvariantCulture, out var reputacion)
             || !int.TryParse(partes[i++], NumberStyles.Integer, CultureInfo.InvariantCulture, out var resenas)
@@ -453,7 +458,7 @@ public sealed class ServicioBusqueda : IServicioBusqueda
             return invalido;
 
         return Resultado.Ok<PosicionDeBusqueda?>(
-            new PosicionDeBusqueda(tramo, verificada == 1, reputacion, resenas, id));
+            new PosicionDeBusqueda(tramo, destacado == 1, verificada == 1, reputacion, resenas, id));
     }
 
     private static string[]? Partes(string cursor)

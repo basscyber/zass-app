@@ -79,7 +79,8 @@ export function BarraDeBusqueda({
       opciones.push({
         clave: p.slug,
         etiqueta: p.nombrePublico,
-        detalle: [p.rubro, p.zonaPrincipal].filter(Boolean).join(' · '),
+        // «Destacado» va en el texto y no como otra etiqueta: junto al sello, en un celular tapaba el nombre.
+        detalle: [p.destacado && 'Destacado', p.rubro, p.zonaPrincipal].filter(Boolean).join(' · '),
         nombrePersona: p.nombrePublico,
         foto: p.urlFoto,
         verificada: p.tieneCredencialVerificada,

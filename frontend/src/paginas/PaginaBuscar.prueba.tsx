@@ -58,6 +58,20 @@ async function buscar() {
 }
 
 describe('la busqueda con lector de pantalla y con el dedo', () => {
+  it('a quien sale antes porque paga se le ve la etiqueta «Destacado», y la página explica qué es', async () => {
+    const gratis = { ...TEXTO.resultados[0], perfilId: 'p2', slug: 'ana-gratis', nombrePublico: 'Ana Gratis', destacado: false }
+    const conDos = { ...TEXTO, total: 2, resultados: [{ ...TEXTO.resultados[0], destacado: true }, gratis] }
+    const deSiempre = fetch
+    vi.stubGlobal('fetch', vi.fn((ruta: string) =>
+      ruta.startsWith('/api/buscar') ? Promise.resolve(json(conDos)) : deSiempre(ruta)))
+    await buscar()
+
+    const lista = screen.getByRole('list', { name: 'Resultados de la búsqueda' })
+    expect(within(lista).getByRole('link', { name: /Marcela Soto/ })).toHaveTextContent('Destacado')
+    expect(within(lista).getByRole('link', { name: /Ana Gratis/ })).not.toHaveTextContent('Destacado')
+    expect(screen.getByText('«Destacado» es quien tiene un plan pagado. Aparece primero en «Más recomendados»; en los demás órdenes solo desempata.')).toBeInTheDocument()
+  })
+
   it('los filtros tienen su propio grupo y no se anuncian como formas de ordenar', async () => {
     await buscar()
 

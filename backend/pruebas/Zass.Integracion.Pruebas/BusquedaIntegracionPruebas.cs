@@ -177,7 +177,7 @@ public class BusquedaIntegracionPruebas : IDisposable
 
     /// <summary>La posicion que el servicio pondria en el cursor despues de servir esta fila.</summary>
     private static PosicionDeBusqueda Posicion(FilaDeBusqueda f) =>
-        new(f.Tramo, f.TieneVerificada, f.ReputacionOrden, f.TotalResenas, f.Id);
+        new(f.Tramo, f.Destacado, f.TieneVerificada, f.ReputacionOrden, f.TotalResenas, f.Id);
 
     /// <summary>
     /// Un punto al norte de la plaza, a esos kilometros. Un grado de latitud son unos
@@ -411,6 +411,10 @@ public class BusquedaIntegracionPruebas : IDisposable
             ["texto"] = (await TextoAsync(null, zona: Centro)).Single(f => f.Id == p.Id).TieneVerificada,
             ["favoritos"] = (await _repo.TarjetasPorIdAsync(new[] { p.Id }, _reloj.Ahora)).Single().Verificada,
             ["recientes"] = (await _repo.ResumenAsync(_reloj.Ahora, 50)).Recientes.Single(f => f.Slug == p.Slug).Verificada,
+            // «Destacado» sigue la misma regla: sale antes quien paga, y siempre con su etiqueta.
+            ["destacado distancia"] = (await BuscarDesdeLaPlazaAsync()).Single(f => f.Id == p.Id).Destacado,
+            ["destacado zona"] = (await _repo.PorZonaAsync(Consulta(_reloj.Ahora), null)).Single(f => f.Id == p.Id).Destacado,
+            ["destacado texto"] = (await TextoAsync(null, zona: Centro)).Single(f => f.Id == p.Id).Destacado,
             ["filtro distancia"] = (await BuscarDesdeLaPlazaAsync(solo)).Any(f => f.Id == p.Id),
             ["filtro zona"] = (await _repo.PorZonaAsync(solo, null)).Any(f => f.Id == p.Id),
             ["filtro texto"] = (await TextoAsync(null, zona: Centro, soloVerificados: true)).Any(f => f.Id == p.Id),
@@ -621,7 +625,7 @@ public class BusquedaIntegracionPruebas : IDisposable
         await UnPrestadorBuscableAsync(conCredencialVerificada: true, promedio: 4.1m, resenas: 8);
         await UnPrestadorBuscableAsync(conCredencialVerificada: true, promedio: 4.1m, resenas: 8);
         await UnPrestadorBuscableAsync(conCredencialVerificada: true);
-        await UnPrestadorBuscableAsync(promedio: 4.9m, resenas: 30);
+        await UnPrestadorBuscableAsync(promedio: 4.9m, resenas: 30, planId: 4);   // destacado sin sello
         await UnPrestadorBuscableAsync(promedio: 4.9m, resenas: 12);
         await UnPrestadorBuscableAsync(promedio: 3.0m, resenas: 4);
         await UnPrestadorBuscableAsync(promedio: 5.0m, resenas: 2);   // oculto: cuenta como -1
@@ -995,6 +999,38 @@ public class BusquedaIntegracionPruebas : IDisposable
         var r = await TextoAsync(null, "recomendados");
 
         Assert.Equal(new[] { "Con sello", "Muchas resenas", "Pocas resenas" }, Nombres(r));
+    }
+
+    /// <summary>
+    /// Decision de Pablo (30-dic-2026): quien paga aparece antes en «recomendados», aunque otro
+    /// tenga mejores resenas. En los tres caminos, y sin necesitar el sello.
+    /// </summary>
+    [Fact]
+    public async Task Destacado_va_primero_en_los_tres_caminos_aunque_otro_tenga_mejor_nota()
+    {
+        await UnPrestadorBuscableAsync(nombre: "Gratis con nota", promedio: 4.9m, resenas: 30);
+        await UnPrestadorBuscableAsync(nombre: "Paga sin resenas", planId: 4);
+        var esperado = new[] { "Paga sin resenas", "Gratis con nota" };
+
+        Assert.Equal(esperado, Nombres(await TextoAsync(null, "recomendados")));
+        Assert.Equal(esperado, (await _repo.PorZonaAsync(Consulta(_reloj.Ahora), null)).Select(f => f.NombrePublico));
+        Assert.Equal(esperado, (await BuscarDesdeLaPlazaAsync()).Select(f => f.NombrePublico));
+    }
+
+    /// <summary>
+    /// Pagar NO compra la cercania ni el precio: si la persona pidio «mas cerca» o «mas barato», eso manda.
+    /// </summary>
+    [Fact]
+    public async Task Destacado_no_adelanta_cuando_se_ordena_por_cercania_o_precio()
+    {
+        var gratis = await UnPrestadorBuscableAsync(nombre: "Gratis", zonaId: Centro);
+        var paga = await UnPrestadorBuscableAsync(nombre: "Paga", zonaId: Labranza, planId: 4);
+        await PonerPrecioAsync(gratis.Id, 10_000);
+        await PonerPrecioAsync(paga.Id, 90_000);
+
+        Assert.Equal(new[] { "Gratis", "Paga" }, Nombres(await TextoAsync(null, "cercania")));
+        Assert.Equal(new[] { "Gratis", "Paga" }, Nombres(await TextoAsync(null, "precio_asc")));
+        Assert.Equal(new[] { "Paga", "Gratis" }, Nombres(await TextoAsync(null, "recomendados")));
     }
 
     [Fact]

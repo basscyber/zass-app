@@ -92,6 +92,9 @@ public sealed class ServicioSuscripciones : IServicioSuscripciones
         return s is not null;
     }
 
+    public async Task<bool> IncluyeSelloAsync(Guid perfilPrestadorId, CancellationToken ct = default) =>
+        (await _repo.VigenteDePrestadorAsync(perfilPrestadorId, _reloj.Ahora, ct))?.Plan?.PrecioMensual > 0;
+
     public async Task<IReadOnlyCollection<Guid>> VigentesEntreAsync(
         IReadOnlyCollection<Guid> perfilPrestadorIds, CancellationToken ct = default)
     {

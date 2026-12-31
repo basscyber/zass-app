@@ -7,6 +7,7 @@ using Zass.Aplicacion.Pruebas.Dobles;
 using Zass.Aplicacion.Suscripciones;
 using Zass.Dominio.Catalogo;
 using Zass.Dominio.Comun;
+using Zass.Dominio.Credenciales;
 using Zass.Dominio.Identidad;
 using Zass.Dominio.Suscripciones;
 
@@ -92,6 +93,38 @@ public class FichaSinSuscripcionPruebas
         });
 
         return perfil;
+    }
+
+    /// <summary>
+    /// El sello es de quien paga (decision de Pablo, 30-dic-2026). La credencial aprobada se sigue
+    /// viendo sin plan, pero como «Declarada por el usuario».
+    /// </summary>
+    [Theory]
+    [InlineData((short)4, EstadoSuscripcion.Activa, 25, true)]
+    [InlineData((short)3, EstadoSuscripcion.Prueba, 25, true)]    // fundador en sus meses gratis
+    [InlineData((short)1, EstadoSuscripcion.Prueba, 25, false)]   // la prueba de 30 dias
+    [InlineData((short)4, EstadoSuscripcion.Activa, -1, false)]
+    [InlineData((short)4, EstadoSuscripcion.Vencida, 25, false)]
+    [InlineData((short)0, null, 0, false)]
+    public async Task El_sello_de_la_ficha_exige_un_plan_pagado_vigente(
+        short plan, EstadoSuscripcion? estado, int dias, bool conSello)
+    {
+        _base.Planes.Add(new Plan { Id = 1, Codigo = "prueba", Nombre = "Prueba", PrecioMensual = 0, Activo = true });
+        _base.Planes.Add(new Plan { Id = 3, Codigo = "fundador", Nombre = "Fundador", PrecioMensual = 3990, Activo = true });
+        _base.Planes.Add(new Plan { Id = 4, Codigo = "profesional", Nombre = "Profesional", PrecioMensual = 5990, Activo = true });
+        var perfil = UnPerfil(estado, dias);
+        if (estado is not null) _base.Suscripciones.Single().PlanId = plan;
+        _base.Credenciales.Add(new Credencial
+        {
+            PerfilPrestadorId = perfil.Id, Tipo = TipoCredencial.Titulo, Nombre = "Gasfiter SEC",
+            ObtenidaEn = new DateOnly(2020, 1, 15), Estado = EstadoCredencial.Verificada,
+        });
+
+        var credencial = Assert.Single((await _servicio.FichaPublicaAsync("marcela-soto"))!.Credenciales);
+
+        Assert.Equal("Gasfiter SEC", credencial.Nombre);
+        Assert.Equal(conSello, credencial.Verificada);
+        Assert.Equal(conSello ? "Verificada" : "Declarada por el usuario", credencial.Etiqueta);
     }
 
     [Fact]

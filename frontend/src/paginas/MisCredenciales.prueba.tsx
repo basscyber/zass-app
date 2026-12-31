@@ -51,6 +51,14 @@ describe('Tus credenciales', () => {
     expect(screen.getByText(/le dan confianza a quien te busca/)).toBeInTheDocument()
   })
 
+  it('una verificada dice que el sello se ve con un plan pagado; las demás no', () => {
+    const { rerender } = render(<MisCredenciales credenciales={[una('Verificada')]} alCambiar={() => {}} />)
+    expect(screen.getByText(/El sello se muestra en tu ficha mientras tengas el plan Profesional o Fundador/)).toBeInTheDocument()
+
+    rerender(<MisCredenciales credenciales={[una('EnRevision')]} alCambiar={() => {}} />)
+    expect(screen.queryByText(/El sello se muestra en tu ficha/)).toBeNull()
+  })
+
   it.each([
     ['Borrador', 'Borrador: solo tú la ves'],
     ['EnRevision', 'En revisión'],

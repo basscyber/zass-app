@@ -7,6 +7,7 @@ using Zass.Aplicacion.Identidad;
 using Zass.Aplicacion.Puertos;
 using Zass.Aplicacion.Suscripciones;
 using Zass.Dominio.Comun;
+using Zass.Dominio.Credenciales;
 
 namespace Zass.Aplicacion.Busqueda;
 
@@ -268,7 +269,7 @@ public sealed class ServicioBusqueda : IServicioBusqueda
     {
         if (perfilIds.Count == 0) return Array.Empty<FavoritoDto>();
 
-        var filas = (await _repo.TarjetasPorIdAsync(perfilIds, HoraDeChile.DiaLocal(_reloj.Ahora), ct)).ToDictionary(f => f.Id);
+        var filas = (await _repo.TarjetasPorIdAsync(perfilIds, _reloj.Ahora, ct)).ToDictionary(f => f.Id);
 
         // El orden es el de la lista guardada (el mas reciente primero), no el de la base.
         return perfilIds
@@ -320,6 +321,10 @@ public sealed class ServicioBusqueda : IServicioBusqueda
         var servicios = await _catalogo.ServiciosPublicosDePrestadorAsync(perfil.Id, ct);
         var zonas = await _geografia.ZonasDeCoberturaAsync(perfil.Id, ct);
         var credenciales = await _credenciales.CredencialesPublicasAsync(perfil.Id, ct);
+        // El sello es de quien paga: sin plan pagado, la aprobada se ve igual que una declarada.
+        if (credenciales.Any(c => c.Verificada) && !await _suscripciones.IncluyeSelloAsync(perfil.Id, ct))
+            credenciales = credenciales
+                .Select(c => c with { Etiqueta = Credencial.EtiquetaDeclarada, Verificada = false }).ToList();
         var fotosTrabajo = await _fotosTrabajo.ObtenerParaFichaAsync(perfil.Id, ct);
 
         // RN-S6-10. Ser contactado es gratis: el contacto va con o sin suscripcion (quien lo

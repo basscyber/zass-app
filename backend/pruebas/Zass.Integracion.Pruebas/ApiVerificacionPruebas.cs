@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Zass.Dominio.Comun;
+using Zass.Dominio.Suscripciones;
 using Zass.Dominio.Credenciales;
 using Zass.Dominio.Identidad;
 
@@ -226,8 +227,24 @@ public partial class ApiPruebas
         // Ya no está en ninguna cola.
         Assert.False(EstaEnCola(await ColaAsync(), id));
 
-        // El público: «Verificada», y NADA interno por los bytes.
+        // Sin plan pagado (30-dic-2026) la credencial aprobada sigue saliendo como declarada.
         using var visitante = UnVisitante();
+        var sinPagar = await (await visitante.GetAsync($"/api/prestadores/{slug}")).Content.ReadAsStringAsync();
+        Assert.Equal("Declarada por el usuario",
+            JsonDocument.Parse(sinPagar).RootElement.GetProperty("credenciales").EnumerateArray().Single().GetProperty("etiqueta").GetString());
+        using (var ctx = ContextoDePrueba.Crear())
+        {
+            // Se publicó por la base, así que nunca tuvo suscripción: se le da una Profesional.
+            ctx.Suscripciones.Add(new Suscripcion
+            {
+                PerfilPrestadorId = (await ctx.PerfilesPrestador.SingleAsync(p => p.Slug == slug)).Id,
+                PlanId = 4, Estado = EstadoSuscripcion.Activa,
+                IniciaEn = DateTime.UtcNow.AddDays(-1), VigenteHasta = DateTime.UtcNow.AddDays(30),
+            });
+            await ctx.SaveChangesAsync();
+        }
+
+        // El público: «Verificada», y NADA interno por los bytes.
         var texto = await (await visitante.GetAsync($"/api/prestadores/{slug}")).Content.ReadAsStringAsync();
         var publica = JsonDocument.Parse(texto).RootElement.GetProperty("credenciales").EnumerateArray().Single();
         Assert.Equal("Verificada", publica.GetProperty("etiqueta").GetString());

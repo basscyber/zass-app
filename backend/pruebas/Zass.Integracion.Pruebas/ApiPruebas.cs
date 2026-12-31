@@ -2117,6 +2117,10 @@ public partial class ApiPruebas : IAsyncLifetime
             (await ctx.Credenciales.FindAsync(idRevision))!.Estado = EstadoCredencial.EnRevision;
             (await ctx.Credenciales.FindAsync(idVerificada))!.Verificar(Guid.NewGuid());
             await ctx.SaveChangesAsync();
+            // El sello es de quien paga (30-dic-2026).
+            Assert.Equal(1, await ctx.Suscripciones
+                .Where(s => ctx.PerfilesPrestador.Any(p => p.Id == s.PerfilPrestadorId && p.Slug == slug))
+                .ExecuteUpdateAsync(u => u.SetProperty(s => s.PlanId, (short)4)));
         }
 
         using var visitante = UnVisitante();

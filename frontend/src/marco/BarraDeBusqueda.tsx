@@ -14,7 +14,6 @@ interface Opcion {
   /** JQ-15: la foto de la persona (JQ-9), si subió una. */
   foto?: string | null
   verificada?: boolean
-  destacado?: boolean
   icono?: NombreDeIcono
   alElegir: () => void
 }
@@ -80,11 +79,11 @@ export function BarraDeBusqueda({
       opciones.push({
         clave: p.slug,
         etiqueta: p.nombrePublico,
-        detalle: [p.rubro, p.zonaPrincipal].filter(Boolean).join(' · '),
+        // «Destacado» va en el texto y no como otra etiqueta: junto al sello, en un celular tapaba el nombre.
+        detalle: [p.destacado && 'Destacado', p.rubro, p.zonaPrincipal].filter(Boolean).join(' · '),
         nombrePersona: p.nombrePublico,
         foto: p.urlFoto,
         verificada: p.tieneCredencialVerificada,
-        destacado: p.destacado,
         alElegir: () => { setAbierto(false); navegar(`/prestadores/${p.slug}`) },
       })
     }
@@ -195,7 +194,6 @@ export function BarraDeBusqueda({
                 <strong>{o.etiqueta}</strong>
                 {o.detalle && <small>{o.detalle}</small>}
               </span>
-              {o.destacado && <span className="dato">Destacado</span>}
               {o.verificada && <span className="sello"><Icono nombre="sello" />Verificado</span>}
             </li>
           ))}

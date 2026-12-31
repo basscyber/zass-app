@@ -1640,12 +1640,12 @@ public class BusquedaIntegracionPruebas : IDisposable
         Assert.Equal(Enumerable.Range(0, 12), conProfesional!.FotosTrabajo.Select(f => f.Orden));
         Assert.All(conProfesional.FotosTrabajo, f => Assert.Matches(@"^/api/archivos/fotos/[0-9a-f]{32}\.webp$", f.Url));
 
-        // Baja al Esencial: las fotos siguen guardadas, pero la ficha deja de mostrarlas.
+        // Baja al Esencial: siguen guardadas, y la ficha muestra las 3 primeras (las gratis).
         suscripcion.PlanId = (await ctx.Planes.SingleAsync(p => p.Codigo == "mensual")).Id;
         await ctx.SaveChangesAsync();
 
         var conEsencial = await _servicio.FichaPublicaAsync(perfil.Slug);
-        Assert.Empty(conEsencial!.FotosTrabajo);
+        Assert.Equal(new[] { 0, 1, 2 }, conEsencial!.FotosTrabajo.Select(f => f.Orden));
         Assert.Equal(13, await ctx.FotosDeTrabajo.CountAsync(f => f.PerfilPrestadorId == perfil.Id));
     }
 }

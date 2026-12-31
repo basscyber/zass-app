@@ -162,7 +162,6 @@ function ColumnaDePlan({
       className={`plan-columna plan-columna--${codigo}${destacada ? ' plan-columna--destacada' : ''}`}
       aria-labelledby={id}
     >
-      {destacada && <p className="plan-etiqueta">El más elegido</p>}
       {proximamente && <p className="plan-etiqueta plan-etiqueta--suave">Próximamente</p>}
       <h2 id={id}>{nombre}</h2>
       <p className="plan-precio">

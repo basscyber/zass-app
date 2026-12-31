@@ -72,7 +72,7 @@ public class BusquedaIntegracionPruebas : IDisposable
     public void Dispose() => _prueba.Dispose();
 
     /// <summary>
-    /// Un prestador publicado y buscable: cuenta, perfil, suscripcion vigente, cobertura
+    /// Un prestador publicado y buscable: cuenta, perfil, suscripcion (vigente si no se pide otra), cobertura
     /// con zona principal y un servicio activo. Es el minimo para aparecer, y escribirlo
     /// una vez evita que cada prueba invente su propia version a medias.
     /// </summary>
@@ -88,7 +88,8 @@ public class BusquedaIntegracionPruebas : IDisposable
         int resenas = 0,
         double? latitud = null,
         double? longitud = null,
-        string? nombre = null)
+        string? nombre = null,
+        bool sinSuscripcion = false)
     {
         var ctx = _prueba.Ctx;
 
@@ -117,7 +118,7 @@ public class BusquedaIntegracionPruebas : IDisposable
         };
         ctx.PerfilesPrestador.Add(perfil);
 
-        ctx.Suscripciones.Add(new Suscripcion
+        if (!sinSuscripcion) ctx.Suscripciones.Add(new Suscripcion
         {
             PerfilPrestadorId = perfil.Id,
             PlanId = 1,
@@ -192,65 +193,51 @@ public class BusquedaIntegracionPruebas : IDisposable
         return filas.Select(f => f.Id).ToArray();
     }
 
-    // ------------------------------------------------- RN-S3-09, las dos puntas
+    // ------------------------------------------------- RN-S3-09, aparecer es gratis
 
     /// <summary>
-    /// La prueba que vigila la duplicacion aceptada a sabiendas.
-    ///
-    /// La condicion de vigencia vive dos veces: en C# dentro de MOD-13 y en el SQL de la
-    /// busqueda. No se puede evitar sin renunciar al filtro en la base, que es lo que
-    /// mantiene sana la paginacion. Lo que SI se puede es comprobar que las dos puntas
-    /// dicen lo mismo, caso por caso. El dia que alguien cambie una y no la otra, esto
-    /// se cae.
+    /// RN-S3-09 desde el 30-dic-2026: aparecer es GRATIS. Se prueban los tres caminos de la
+    /// busqueda, porque el filtro de suscripcion vivia escrito tres veces y quitarlo de dos
+    /// dejaria a la persona apareciendo segun como la busquen. Una sola fila en cada uno.
     /// </summary>
     [Theory]
-    [InlineData(EstadoSuscripcion.Prueba, 30, true)]
-    [InlineData(EstadoSuscripcion.Activa, 30, true)]
-    [InlineData(EstadoSuscripcion.Prueba, -1, false)]
-    [InlineData(EstadoSuscripcion.Activa, -1, false)]
-    [InlineData(EstadoSuscripcion.Vencida, 30, false)]
-    [InlineData(EstadoSuscripcion.Cancelada, 30, false)]
-    public async Task El_SQL_y_MOD_13_dicen_lo_mismo_sobre_quien_esta_vigente(
-        EstadoSuscripcion estado, int dias, bool deberiaAparecer)
+    [InlineData(null, 0)]                               // nunca tuvo suscripcion
+    [InlineData(EstadoSuscripcion.Prueba, 30)]
+    [InlineData(EstadoSuscripcion.Activa, 30)]
+    [InlineData(EstadoSuscripcion.Prueba, -1)]
+    [InlineData(EstadoSuscripcion.Activa, -1)]
+    [InlineData(EstadoSuscripcion.Vencida, -30)]
+    [InlineData(EstadoSuscripcion.Cancelada, 30)]
+    public async Task Se_aparece_en_los_tres_caminos_con_cualquier_suscripcion_o_sin_ella(
+        EstadoSuscripcion? estado, int dias)
     {
         var perfil = await UnPrestadorBuscableAsync(
-            estadoSuscripcion: estado, diasDeVigencia: dias);
+            nombre: "Gratuita Perez", estadoSuscripcion: estado ?? EstadoSuscripcion.Prueba,
+            diasDeVigencia: dias, sinSuscripcion: estado is null);
 
-        var enLaBusqueda = (await BuscarDesdeLaPlazaAsync()).Any(f => f.Id == perfil.Id);
-        var segunMod13 = await _suscripciones.EstaVigenteAsync(perfil.Id);
-
-        Assert.Equal(deberiaAparecer, enLaBusqueda);
-        Assert.Equal(enLaBusqueda, segunMod13);
+        Assert.Equal(perfil.Id, Assert.Single(await BuscarDesdeLaPlazaAsync()).Id);
+        Assert.Equal(perfil.Id, Assert.Single(await _repo.PorZonaAsync(Consulta(_reloj.Ahora), null)).Id);
+        Assert.Equal(new[] { "Gratuita Perez" }, Nombres(await TextoAsync("gratuita")));
     }
 
     /// <summary>
-    /// RN-S3-09 dicho del todo: el impago DESAPARECE, no baja de posicion. Un prestador
-    /// con suscripcion vencida no sale ni siendo el unico de su rubro.
+    /// Quien renovo tiene su suscripcion vieja y la nueva: sigue siendo UNA fila, no dos.
     /// </summary>
     [Fact]
-    public async Task El_prestador_sin_suscripcion_vigente_desaparece_aunque_sea_el_unico()
+    public async Task Con_una_suscripcion_vencida_y_otra_activa_aparece_una_sola_vez()
     {
-        await UnPrestadorBuscableAsync(diasDeVigencia: -1);
+        var perfil = await UnPrestadorBuscableAsync(
+            nombre: "Gratuita Perez", estadoSuscripcion: EstadoSuscripcion.Vencida, diasDeVigencia: -30);
+        _prueba.Ctx.Suscripciones.Add(new Suscripcion
+        {
+            PerfilPrestadorId = perfil.Id, PlanId = 1, Estado = EstadoSuscripcion.Activa,
+            IniciaEn = _reloj.Ahora, VigenteHasta = _reloj.Ahora.AddDays(30),
+        });
+        await _prueba.Ctx.SaveChangesAsync();
 
-        var filas = await BuscarDesdeLaPlazaAsync();
-
-        Assert.Empty(filas);
-    }
-
-    /// <summary>
-    /// Y manana deja de aparecer sin que nadie corra ningun trabajo de fondo: el filtro
-    /// compara con la hora que se le pasa, no con un estado que alguien tenga que marcar.
-    /// </summary>
-    [Fact]
-    public async Task Al_vencer_el_plazo_el_prestador_deja_de_aparecer_solo()
-    {
-        var perfil = await UnPrestadorBuscableAsync(diasDeVigencia: 2);
-
-        var hoy = await BuscarDesdeLaPlazaAsync(Consulta(_reloj.Ahora));
-        var enTresDias = await BuscarDesdeLaPlazaAsync(Consulta(_reloj.Ahora.AddDays(3)));
-
-        Assert.Contains(hoy, f => f.Id == perfil.Id);
-        Assert.DoesNotContain(enTresDias, f => f.Id == perfil.Id);
+        Assert.Single(await BuscarDesdeLaPlazaAsync());
+        Assert.Single(await _repo.PorZonaAsync(Consulta(_reloj.Ahora), null));
+        Assert.Single(await TextoAsync("gratuita"));
     }
 
     // ------------------------------------------------- los otros filtros duros
@@ -941,14 +928,14 @@ public class BusquedaIntegracionPruebas : IDisposable
 
         var todos = await TextoAsync(null);
 
-        Assert.Equal(new[] { "Visible Dos", "Visible Uno" }.OrderBy(x => x), Nombres(todos).OrderBy(x => x));
-        Assert.All(todos, f => Assert.Equal(2, f.TotalFilas));
+        Assert.Equal(new[] { "Visible Dos", "Visible Uno", "Vencido", "Cancelado" }.OrderBy(x => x), Nombres(todos).OrderBy(x => x));
+        Assert.All(todos, f => Assert.Equal(4, f.TotalFilas));
     }
 
     [Fact]
     public async Task Lo_que_no_es_visible_no_aparece_ni_buscandolo_por_su_nombre_exacto()
     {
-        await UnPrestadorBuscableAsync(nombre: "Fantasma Vencido", diasDeVigencia: -1);
+        await UnPrestadorBuscableAsync(nombre: "Fantasma En Pausa", estado: EstadoPerfil.Despublicado);
 
         Assert.Empty(await TextoAsync("fantasma"));
     }
@@ -1415,19 +1402,19 @@ public class BusquedaIntegracionPruebas : IDisposable
     {
         await UnPrestadorBuscableAsync();                                          // visible
         await UnPrestadorBuscableAsync(conCredencialVerificada: true);             // visible
-        await UnPrestadorBuscableAsync(diasDeVigencia: -3);                        // suscripcion vencida
+        await UnPrestadorBuscableAsync(diasDeVigencia: -3);                        // visible: vencer no esconde
         await UnPrestadorBuscableAsync(estado: EstadoPerfil.Borrador);             // sin publicar
         await UnPrestadorBuscableAsync(estado: EstadoPerfil.Despublicado);         // despublicado
-        await UnPrestadorBuscableAsync(estadoSuscripcion: EstadoSuscripcion.Cancelada); // cancelada
+        await UnPrestadorBuscableAsync(estadoSuscripcion: EstadoSuscripcion.Cancelada); // visible: cancelar tampoco
         await UnPrestadorBuscableAsync(rubroId: Derecho, servicioId: 201);         // visible, otro rubro
 
         var resumen = await _repo.ResumenAsync(_reloj.Ahora, 6);
         var buscados = await _repo.PorZonaAsync(Consulta(_reloj.Ahora), null);
 
-        Assert.Equal(3, resumen.Total);
+        Assert.Equal(5, resumen.Total);
         // En el Centro y en corretaje: lo mismo que devuelve la busqueda.
         Assert.Equal(buscados.Count, resumen.PorZona.Single(z => z.Id == Centro).Personas - 1);   // el de derecho tambien cubre el Centro
-        Assert.Equal(2, resumen.PorRubro.Single(r => r.Id == Corretaje).Personas);
+        Assert.Equal(4, resumen.PorRubro.Single(r => r.Id == Corretaje).Personas);
         Assert.Equal(1, resumen.PorRubro.Single(r => r.Id == Derecho).Personas);
     }
 
@@ -1543,14 +1530,14 @@ public class BusquedaIntegracionPruebas : IDisposable
     }
 
     [Fact]
-    public async Task Un_recien_llegado_con_suscripcion_vencida_no_sale()
+    public async Task Un_recien_llegado_con_suscripcion_vencida_tambien_sale()
     {
         await UnPrestadorBuscableAsync(nombre: "Vencido", diasDeVigencia: -1);
 
         var resumen = await _repo.ResumenAsync(_reloj.Ahora, 6);
 
-        Assert.Empty(resumen.Recientes);
-        Assert.Equal(0, resumen.Total);
+        Assert.Equal("Vencido", Assert.Single(resumen.Recientes).NombrePublico);
+        Assert.Equal(1, resumen.Total);
     }
 
     [Fact]
@@ -1584,7 +1571,6 @@ public class BusquedaIntegracionPruebas : IDisposable
     [Fact]
     public async Task Por_zona_tambien_se_aplican_los_filtros_duros()
     {
-        await UnPrestadorBuscableAsync(diasDeVigencia: -1);
         await UnPrestadorBuscableAsync(estado: EstadoPerfil.Borrador);
         await UnPrestadorBuscableAsync(zonaId: Labranza);
         var buscable = await UnPrestadorBuscableAsync();

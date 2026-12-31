@@ -13,7 +13,7 @@ import { CORREO_PRIVACIDAD, RESPONSABLE, ULTIMA_ACTUALIZACION } from './legal'
  */
 export function Terminos() {
   useTitulo('Términos de uso')
-  useMeta({ descripcion: 'Las reglas para usar ZASS!: buscar es gratis, el profesional paga una mensualidad y cada persona responde por lo que publica.' })
+  useMeta({ descripcion: 'Las reglas para usar ZASS!: buscar y aparecer es gratis, la mensualidad es opcional y cada persona responde por lo que publica.' })
 
   return (
     <article className="legal">
@@ -31,16 +31,17 @@ export function Terminos() {
         </p>
         <p>El sitio lo opera <DatoLegal valor={RESPONSABLE} />.</p>
 
-        <h2>2. Buscar es gratis; ofrecer tiene una mensualidad</h2>
+        <h2>2. Buscar y aparecer es gratis; la mensualidad es opcional</h2>
         <p>
-          Buscar y contactar a alguien no te cuesta nada, y no hace falta tener cuenta. Quien ofrece un servicio
-          paga una mensualidad por mantener su ficha visible en las búsquedas. Al publicar su ficha parte con un
-          <strong> primeros 3 meses gratis</strong>, y puede ver los planes y sus precios en{' '}
+          Buscar y contactar a alguien no te cuesta nada, y no hace falta tener cuenta. Para quien
+          ofrece un servicio, publicar su ficha y aparecer en las búsquedas no tienen costo. La mensualidad es opcional
+          y agrega funciones, como la agenda en línea y más fotos. Los fundadores tienen sus
+          <strong> primeros 3 meses gratis</strong>, y cualquiera puede ver los planes y sus precios en{' '}
           <Link to="/planes">Planes y precios</Link>.
         </p>
         <p>
           Antes de cobrarte por primera vez te avisamos por correo con el valor y la fecha. Si no quieres seguir,
-          tu ficha deja de aparecer en las búsquedas y tus datos, tus citas y tus reseñas siguen guardados. El
+          pasas al plan gratis: tu ficha se sigue viendo sin esas funciones, y tus datos, tus citas y tus reseñas siguen guardados. El
           precio de lanzamiento de los primeros cincuenta prestadores se mantiene mientras la suscripción siga
           activa; si se interrumpe, ese precio se pierde.
         </p>

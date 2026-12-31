@@ -39,7 +39,7 @@ public sealed class Planificador : BackgroundService
         //    reves, se le mandaria un «te queda poco» a quien acaba de pagar.
         // 2. Una tarea aparte seria otra fila de trabajos_de_fondo con su propia reserva y
         //    su propio ritmo, y el cobro tiene que correr exactamente una vez al dia, en el
-        //    mismo ciclo que decide quien desaparece de la busqueda.
+        //    mismo ciclo que decide quien pierde la agenda en linea.
         // 3. Si el cobro lanza, no corre el resto y la tarea se reintenta entera. Es lo
         //    correcto: vencer suscripciones a las que no se les pudo ni intentar cobrar es
         //    justo el dano que C3 existe para evitar.

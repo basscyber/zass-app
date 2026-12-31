@@ -461,9 +461,8 @@ public static class EndpointsIdentidad
                 var publicacion = await servicio.PublicarAsync(usuarioId.Value);
                 if (!publicacion.Exito) return Respuestas.Problema(publicacion);
 
-                // Sin suscripcion vigente el perfil no aparece en la busqueda
-                // (RN-S3-09): publicar sin arrancar la prueba dejaria un perfil
-                // "publicado" que no ve nadie, que es la peor forma de fallar.
+                // Publicar ya basta para aparecer (RN-S3-09). La prueba es lo que le da,
+                // ademas, la agenda en linea desde el primer dia.
                 // IniciarPrueba es idempotente, asi que republicar no reinicia nada.
                 var prueba = await suscripciones.IniciarPruebaAsync(publicacion.Valor);
                 if (!prueba.Exito) return Respuestas.Problema(prueba);
@@ -658,8 +657,7 @@ public static class EndpointsIdentidad
         //
         // Usa la MISMA fuente que la ficha publica (API-05): IServicioBusqueda.FichaPublicaAsync.
         // Si la ficha no existe o no esta publicada -> 404 igual que la ficha.
-        // Si la ficha existe pero NO expone contacto (sin suscripcion, RN-S6-10) -> 404 con el
-        // mismo cuerpo que un inexistente (no filtrar que existe).
+        // La suscripcion no influye: ser contactado es gratis (RN-S6-10, 30-dic-2026).
         //
         // vCard 3.0, lineas con CRLF, escapar coma, punto y coma, barra invertida y saltos
         // de linea en los valores (RFC 2426), UTF-8.
@@ -695,10 +693,6 @@ public static class EndpointsIdentidad
 
                 var ficha = await busqueda.FichaPublicaAsync(slug);
                 if (ficha is null) return Results.NotFound();
-
-                // RN-S6-10: sin suscripcion vigente, la ficha se ve pero sin contacto ni agendar.
-                // Para la vCard, que ES contacto, devolvemos 404 indistinguible de un inexistente.
-                if (!ficha.SuscripcionVigente) return Results.NotFound();
 
                 var contacto = ficha.Contacto;
                 var urlPublica = opciones.Value.UrlPublica?.TrimEnd('/');

@@ -457,8 +457,8 @@ export function Planes() {
       <header className="planes-cabecera">
         <h1>Planes y precios</h1>
         <p className="planes-bajada">
-          Quien busca no paga nunca, ni un peso. Pagas tú, por estar visible, y como fundador
-          tus primeros 3 meses son gratis.
+          Quien busca no paga nunca, ni un peso. Aparecer en las búsquedas también es gratis para
+          ti: pagas solo si quieres sumar un plan, y como fundador tus primeros 3 meses son gratis.
         </p>
       </header>
 
@@ -668,8 +668,8 @@ export function Planes() {
 
       <footer className="planes-pie">
         <p>
-          Buscar y contactar en ZASS! es gratis, siempre. Lo que se paga es aparecer, y lo
-          paga quien ofrece el servicio.
+          Buscar y contactar en ZASS! es gratis, siempre. Aparecer también. Lo que se paga es
+          el plan, y es opcional para quien ofrece el servicio.
         </p>
       </footer>
     </article>

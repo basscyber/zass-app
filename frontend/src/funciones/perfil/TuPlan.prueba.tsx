@@ -68,6 +68,11 @@ describe('Mi cuenta: tu plan', () => {
     pintar(() => json(SIN_PLAN))
 
     expect(await screen.findByText(T.SIN_PLAN)).toBeVisible()
+    // Aparecer es gratis (30-dic-2026): ningun texto del plan puede condicionarlo.
+    for (const t of [T.SIN_PLAN, T.PLAN_VENCIDO, T.PLAN_CANCELADO]) {
+      expect(t).toContain('plan gratis')
+      expect(t).not.toMatch(/no aparece|para que tu ficha aparezca/)
+    }
     expect(enlaceAPlanes(T.ENLACE_ELEGIR_PLAN)).toHaveAttribute('href', '/planes')
     expect(screen.queryByText('ninguno')).not.toBeInTheDocument()
     expect(screen.queryByText(T.ETIQUETA_ESTADO)).not.toBeInTheDocument()

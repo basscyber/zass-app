@@ -14,12 +14,11 @@ public class MapaDelSitioPruebas
         public List<FichaDelMapa> Filas { get; } = new();
         public string? UltimoCursor { get; private set; }
         public int UltimoLimite { get; private set; }
-        public DateTime UltimoAhora { get; private set; }
 
         public Task<IReadOnlyList<FichaDelMapa>> VisiblesAsync(
-            string? despuesDe, DateTime ahora, int limite, CancellationToken ct = default)
+            string? despuesDe, int limite, CancellationToken ct = default)
         {
-            UltimoCursor = despuesDe; UltimoLimite = limite; UltimoAhora = ahora;
+            UltimoCursor = despuesDe; UltimoLimite = limite;
             IReadOnlyList<FichaDelMapa> r = Filas
                 .Where(f => despuesDe is null || string.CompareOrdinal(f.Slug, despuesDe) > 0)
                 .OrderBy(f => f.Slug, StringComparer.Ordinal).Take(limite).ToList();
@@ -31,7 +30,7 @@ public class MapaDelSitioPruebas
     private readonly RelojFijo _reloj = new(new DateTime(2026, 11, 7, 12, 0, 0, DateTimeKind.Utc));
     private readonly ServicioMapaDelSitio _servicio;
 
-    public MapaDelSitioPruebas() => _servicio = new ServicioMapaDelSitio(_repo, _reloj);
+    public MapaDelSitioPruebas() => _servicio = new ServicioMapaDelSitio(_repo);
 
     private void Fichas(int n)
     {
@@ -85,10 +84,9 @@ public class MapaDelSitioPruebas
     }
 
     [Fact]
-    public async Task Un_cursor_en_blanco_cuenta_como_primera_pagina_y_se_usa_el_reloj_del_sistema()
+    public async Task Un_cursor_en_blanco_cuenta_como_primera_pagina()
     {
         await _servicio.PaginaAsync("   ", 10);
         Assert.Null(_repo.UltimoCursor);
-        Assert.Equal(_reloj.Ahora, _repo.UltimoAhora);
     }
 }

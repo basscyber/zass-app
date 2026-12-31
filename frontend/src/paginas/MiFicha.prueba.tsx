@@ -113,16 +113,14 @@ describe('mi ficha (prestador)', () => {
     expect(screen.queryByText(/Suscripción vencida/)).not.toBeInTheDocument()
   })
 
-  it('publicada con la suscripcion vencida: dice que esta fuera de las busquedas y avisa', async () => {
+  it('publicada con la suscripcion vencida: la siguen viendo, y avisa que quedo en el plan gratis', async () => {
     alPedirSuscripcion = () => json(suscripcionDe(VENCIDA))
     pintar()
     await cargada()
 
-    expect(screen.getByText(/Publicada, pero fuera de las búsquedas/)).toHaveClass('dato')
-    expect(screen.getByText(/Publicada, pero fuera de las búsquedas/)).not.toHaveClass('sello')
-    expect(screen.getByText(/Publicada, pero fuera de las búsquedas/)).toBeInTheDocument()
-    expect(screen.getByText('Suscripción vencida: tu ficha no aparece en las búsquedas')).toBeInTheDocument()
-    expect(screen.queryByText(/Publicada: la ven/)).not.toBeInTheDocument()
+    expect(screen.getByText('Publicada: la ven en las búsquedas')).toHaveClass('sello')
+    expect(screen.getByText('Suscripción vencida: quedaste en el plan gratis, sin agenda en línea y con hasta 3 fotos')).toBeInTheDocument()
+    expect(screen.queryByText(/fuera de las búsquedas/)).not.toBeInTheDocument()
   })
 
   it('fundador sin tarjeta en su mes gratis: le pide inscribirla antes de la fecha', async () => {
@@ -167,7 +165,7 @@ describe('mi ficha (prestador)', () => {
     pintar()
     await cargada()
 
-    expect(screen.getByText('Suscripción cancelada: tu ficha no aparece en las búsquedas')).toBeInTheDocument()
+    expect(screen.getByText('Suscripción cancelada: quedaste en el plan gratis, sin agenda en línea y con hasta 3 fotos')).toBeInTheDocument()
     expect(screen.queryByText(/Suscripción vencida/)).not.toBeInTheDocument()
   })
 

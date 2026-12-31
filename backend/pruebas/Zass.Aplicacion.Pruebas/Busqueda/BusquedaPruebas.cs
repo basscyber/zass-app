@@ -598,8 +598,8 @@ public class BusquedaPruebas
 
     /// <summary>
     /// La hora la pone el reloj del sistema y viaja a la consulta: es con lo que el SQL
-    /// decide si una suscripcion esta vigente (RN-S3-09). Si la pusiera la base con now(),
-    /// no habria forma de probar "manana este prestador ya no aparece".
+    /// decide si un sello sigue vigente. Si la pusiera la base con now(), no habria forma de
+    /// probar "manana este sello ya vencio".
     /// </summary>
     [Fact]
     public async Task La_hora_del_sistema_viaja_a_la_consulta()

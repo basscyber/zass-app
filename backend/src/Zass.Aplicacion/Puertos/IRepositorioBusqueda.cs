@@ -47,7 +47,7 @@ public interface IRepositorioBusqueda
 
     /// <summary>
     /// API-62. Cuanta gente hay y quien se sumo recien, con EL MISMO criterio de "visible" que la
-    /// busqueda: publicado y con suscripcion vigente (RN-S3-01 y RN-S3-09). Si la portada
+    /// busqueda: publicado, con o sin suscripcion (RN-S3-01 y RN-S3-09). Si la portada
     /// contara a quien la busqueda no muestra, diria "14 personas en el Centro" y al entrar
     /// aparecerian 12.
     /// </summary>
@@ -56,7 +56,7 @@ public interface IRepositorioBusqueda
 
     /// <summary>
     /// API-63. La barra de busqueda: texto libre, ordenado como pida la persona. Mismo criterio
-    /// de "visible" que la busqueda por rubro (publicado y con suscripcion vigente).
+    /// de "visible" que la busqueda por rubro (publicado, con o sin suscripcion).
     /// </summary>
     Task<IReadOnlyList<FilaDeTexto>> PorTextoAsync(
         CriteriosDeTexto criterios, CancellationToken ct = default);

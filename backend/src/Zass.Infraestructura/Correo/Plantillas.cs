@@ -620,10 +620,6 @@ public static class Plantillas
     }
 
     /// <summary>
-    /// RN-S3-09 apaga el perfil al dejar de pagar. Este aviso existe para que eso no ocurra
-    /// por sorpresa: sin el, el prestador se enteraria porque dejan de llamarlo.
-    /// </summary>
-    /// <summary>
     /// Fundador en su mes gratis y sin tarjeta (20-nov-2026). Lo que importa decirle: que si no
     /// la inscribe pierde el cupo, y que inscribirla hoy no cobra nada.
     /// </summary>
@@ -633,8 +629,8 @@ public static class Plantillas
         var parrafo =
             $"Tu mes gratis de fundador en ZASS! termina {cuando} y todavía no inscribes tu tarjeta. "
             + "Inscríbela antes para mantener tu cupo y tu precio congelado: hoy no se te cobra nada. "
-            + "Si el mes termina sin tarjeta, el cupo queda libre para otra persona y tu ficha deja de "
-            + "aparecer en las búsquedas.";
+            + "Si el mes termina sin tarjeta, el cupo queda libre para otra persona y pasas al plan gratis: "
+            + "tu ficha se sigue viendo, sin agenda en línea y con hasta 3 fotos.";
         var texto =
             $"Hola {nombre}:\n\n" +
             $"{parrafo}\n\n" +
@@ -650,13 +646,17 @@ public static class Plantillas
         return new($"Tu mes gratis de ZASS! termina {cuando}", texto, html);
     }
 
+    /// <summary>
+    /// Dejar de pagar no esconde la ficha (RN-S3-09, 30-dic-2026), pero apaga la agenda en linea.
+    /// Este aviso existe para que eso no ocurra por sorpresa.
+    /// </summary>
     public static CorreoRenderizado PorVencer(string nombre, int dias, string enlace)
     {
         var cuando = dias <= 1 ? "mañana" : $"en {dias} días";
         var parrafo =
-            $"Tu suscripción a ZASS! vence {cuando}. Mientras esté vigente tu ficha aparece en las "
-            + "búsquedas; cuando venza deja de aparecer, pero no se borra nada: tu ficha, tus "
-            + "credenciales verificadas y tus reseñas te esperan y vuelven en cuanto renueves.";
+            $"Tu suscripción a ZASS! vence {cuando}. Si no la renuevas, pasas al plan gratis: tu ficha "
+            + "sigue apareciendo en las búsquedas, sin agenda en línea y con hasta 3 fotos. No se borra "
+            + "nada: tus credenciales, tus reseñas y tus otras fotos siguen guardadas.";
         var texto =
             $"Hola {nombre}:\n\n" +
             $"{parrafo}\n\n" +
@@ -712,8 +712,9 @@ public static class Plantillas
         };
         var consecuencia = fundador
             ? "Si no se puede cobrar antes de que venza, pierdes tu cupo de fundador y tu precio "
-              + "congelado, y tu ficha deja de aparecer en las búsquedas."
-            : "Si no se puede cobrar antes de que venza, tu ficha deja de aparecer en las búsquedas.";
+              + "congelado, y pasas al plan gratis: tu ficha se sigue viendo, sin agenda en línea."
+            : "Si no se puede cobrar antes de que venza, pasas al plan gratis: tu ficha se sigue "
+              + "viendo, sin agenda en línea.";
         var parrafo =
             "No pudimos cobrar la mensualidad de tu suscripción a ZASS! con tu tarjeta. "
             + $"Tu suscripción vence {plazo} y lo volveremos a intentar cada día hasta entonces. "
@@ -733,13 +734,13 @@ public static class Plantillas
         return new("No pudimos cobrar tu suscripción a ZASS!", texto, html);
     }
 
-    /// <summary>Ya venció: la ficha dejó de aparecer. Se dice sin rodeos y sin culpar a nadie.</summary>
+    /// <summary>Ya venció: quedó en el plan gratis. Se dice sin rodeos y sin culpar a nadie.</summary>
     public static CorreoRenderizado Vencida(string nombre, string enlace)
     {
         const string parrafo =
-            "Tu suscripción a ZASS! venció, así que tu ficha dejó de aparecer en las búsquedas. No se "
-            + "borró nada: tu ficha, tus credenciales verificadas y tus reseñas siguen ahí, y vuelven a "
-            + "verse en cuanto renueves.";
+            "Tu suscripción a ZASS! venció y quedaste en el plan gratis: tu ficha sigue apareciendo en las "
+            + "búsquedas, sin agenda en línea y con hasta 3 fotos. No se borró nada: tus credenciales, "
+            + "tus reseñas y tus otras fotos siguen guardadas.";
         var texto =
             $"Hola {nombre}:\n\n" +
             $"{parrafo}\n\n" +

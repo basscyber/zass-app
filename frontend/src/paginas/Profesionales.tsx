@@ -10,7 +10,7 @@ import { useTitulo } from '../marco/useTitulo'
  */
 export function Profesionales() {
   useTitulo('Para profesionales')
-  useMeta({ descripcion: 'Ofrece tu servicio en ZASS!: crea tu ficha, aparece ante quien te busca cerca y paga una mensualidad. Buscar es gratis para tus clientes.' })
+  useMeta({ descripcion: 'Ofrece tu servicio en ZASS!: crea tu ficha, aparece gratis ante quien te busca cerca. La mensualidad es opcional.' })
   return (
     <div className="pagina">
       <section className="pagina-cabeza pagina-cabeza--tinta">
@@ -79,16 +79,16 @@ export function Profesionales() {
               <Icono nombre="persona" />
               <h3>Buscar es gratis</h3>
               <p>
-                Quien te busca no paga nunca: eso es lo que hace que te busquen. La mensualidad
-                la pagas tú, por estar visible.
+                Quien te busca no paga nunca: eso es lo que hace que te busquen. Y a ti
+                aparecer tampoco te cuesta: la mensualidad es opcional.
               </p>
             </div>
             <div className="principio">
               <Icono nombre="flecha" />
-              <h3>Tu primer mes es gratis</h3>
+              <h3>Aparecer es gratis</h3>
               <p>
-                Publicas tu ficha y apareces el mismo día, sin pagar nada el primer mes.
-                Después son $7.990 al mes, y los primeros 50 mantienen $5.990 congelados
+                Publicas tu ficha y apareces el mismo día. Además pruebas un plan sin pagar el
+                primer mes. Si quieres seguir con él son $7.990 al mes, y los primeros 50 mantienen $5.990 congelados
                 mientras sigan suscritos.
               </p>
               {/*

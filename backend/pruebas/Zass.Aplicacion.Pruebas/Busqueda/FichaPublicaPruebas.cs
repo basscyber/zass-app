@@ -54,9 +54,8 @@ public class FichaPublicaPruebas
     }
 
     /// <summary>
-    /// Un perfil publicado trae suscripción vigente, que es lo único que de verdad se ve en
-    /// la búsqueda (RN-S3-09). Con <paramref name="suscripcion"/> en falso se simula al
-    /// prestador que dejó de pagar: el caso de RN-S6-10.
+    /// Un perfil publicado, con suscripción vigente si no se pide otra cosa. Con <paramref name="suscripcion"/> en falso se simula al
+    /// prestador que no paga: el caso de RN-S6-10.
     /// </summary>
     private PerfilPrestador UnPerfil(
         string slug = "marcela-soto", EstadoPerfil estado = EstadoPerfil.Publicado,

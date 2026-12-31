@@ -5,10 +5,9 @@ namespace Zass.Aplicacion.Suscripciones;
 /// <summary>
 /// MOD-13 - S7. La interfaz publica del modulo. Todo lo demas es interno.
 ///
-/// Existe por RN-S3-09: un prestador sin suscripcion vigente DESAPARECE de la busqueda.
-/// Alguien tiene que poder responder "este prestador, hoy, aparece o no", y ese alguien
-/// es este modulo. Antes del 7 de noviembre de 2026 las tres tablas de S7 existian en la
-/// base sin modulo que las gobernara.
+/// Alguien tiene que poder responder "este prestador, hoy, tiene plan vigente o no" y que le
+/// da ese plan, y ese alguien es este modulo. Aparecer en la busqueda NO depende de el
+/// (RN-S3-09, 30-dic-2026): lo que se paga es la agenda en linea y las fotos desde la cuarta.
 /// </summary>
 public interface IServicioSuscripciones
 {
@@ -16,7 +15,7 @@ public interface IServicioSuscripciones
     Task<bool> EstaVigenteAsync(Guid perfilPrestadorId, CancellationToken ct = default);
 
     /// <summary>
-    /// Varios de una vez, en UNA consulta. Es lo que usa la busqueda.
+    /// Varios de una vez, en UNA consulta.
     ///
     /// No es una comodidad: preguntar <see cref="EstaVigenteAsync"/> por cada resultado
     /// convertiria una pagina de 20 en 21 consultas, y en la ruta mas caliente del
@@ -35,7 +34,7 @@ public interface IServicioSuscripciones
     ///
     /// La prueba gratis es UNA por perfil (22-nov-2026): si el perfil tuvo cualquier
     /// suscripcion, vencida o cancelada, no se crea otra y se devuelve exito igual. Publicar
-    /// sigue funcionando; el perfil queda fuera de la busqueda (RN-S3-09) hasta que pague.
+    /// sigue funcionando y el perfil aparece (RN-S3-09), sin agenda en linea hasta que pague.
     /// </summary>
     Task<Resultado> IniciarPruebaAsync(Guid perfilPrestadorId, CancellationToken ct = default);
 
@@ -66,7 +65,7 @@ public interface IServicioSuscripciones
         Guid? intentoDePagoId = null, bool esCobroAutomatico = false, short? planPagado = null,
         CancellationToken ct = default);
 
-    /// <summary>El prestador deja de pagar por voluntad propia. Sale de la busqueda de inmediato.</summary>
+    /// <summary>El prestador deja de pagar por voluntad propia. Sigue apareciendo; pierde la agenda en linea.</summary>
     Task<Resultado> CancelarAsync(Guid suscripcionId, CancellationToken ct = default);
 
     /// <summary>
@@ -101,8 +100,8 @@ public interface IServicioSuscripciones
     /// <summary>
     /// Las que vencen dentro de N dias, para avisar ANTES.
     ///
-    /// Desaparecer de la busqueda sin aviso previo es lo que volveria cruel a RN-S3-09:
-    /// el perfil se apaga de golpe y el prestador se entera porque dejan de llamarlo.
+    /// Sin aviso previo, la agenda en linea se apagaria de golpe y el prestador se enteraria
+    /// porque dejan de llegarle horas.
     /// </summary>
     Task<IReadOnlyList<SuscripcionPorVencer>> PorVencerAsync(
         int dentroDeDias, CancellationToken ct = default);
@@ -140,8 +139,8 @@ public interface IServicioSuscripciones
 
     /// <summary>
     /// Cuantas fotos de trabajo permite el plan vigente del prestador. Lo necesita API-XX
-    /// para validar el tope al subir. Mismo criterio que LimiteDeServiciosAsync: sin
-    /// suscripcion vigente manda el plan inicial.
+    /// para validar el tope al subir. Mismo criterio que LimiteDeServiciosAsync, con un piso:
+    /// nunca menos de <see cref="ServicioSuscripciones.FotosGratis"/>, con plan o sin el.
     /// </summary>
     Task<int> LimiteDeFotosDeTrabajoAsync(Guid perfilPrestadorId, CancellationToken ct = default);
 

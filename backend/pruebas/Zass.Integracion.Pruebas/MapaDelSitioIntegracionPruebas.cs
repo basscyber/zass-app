@@ -58,7 +58,7 @@ public class MapaDelSitioIntegracionPruebas : IDisposable
         string? cursor = null;
         while (true)
         {
-            var filas = await _repo.VisiblesAsync(cursor, _reloj.Ahora, 100);
+            var filas = await _repo.VisiblesAsync(cursor, 100);
             todos.AddRange(filas.Select(f => f.Slug));
             if (filas.Count < 100) break;
             cursor = filas[^1].Slug;
@@ -71,12 +71,12 @@ public class MapaDelSitioIntegracionPruebas : IDisposable
     {
         var visible1 = await UnoAsync("a");
         var activa = await UnoAsync("b", suscripcion: EstadoSuscripcion.Activa);
-        await UnoAsync("c", diasDeVigencia: -3);                              // suscripcion vencida
+        var vencida = await UnoAsync("c", diasDeVigencia: -3);                // vencer no esconde
         await UnoAsync("d", estado: EstadoPerfil.Borrador);                   // sin publicar
         await UnoAsync("e", estado: EstadoPerfil.Despublicado);               // despublicado
-        await UnoAsync("f", suscripcion: EstadoSuscripcion.Cancelada);        // cancelada
+        var cancelada = await UnoAsync("f", suscripcion: EstadoSuscripcion.Cancelada);
 
-        Assert.Equal(new[] { visible1, activa }, await MisSlugsAsync());
+        Assert.Equal(new[] { visible1, activa, vencida, cancelada }, await MisSlugsAsync());
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class MapaDelSitioIntegracionPruebas : IDisposable
         string? cursor = _marca[..^1];
         while (true)
         {
-            var filas = await _repo.VisiblesAsync(cursor, _reloj.Ahora, 1);
+            var filas = await _repo.VisiblesAsync(cursor, 1);
             if (filas.Count == 0 || !filas[0].Slug.StartsWith(_marca)) break;
             vistos.Add(filas[0].Slug);
             cursor = filas[0].Slug;
@@ -103,6 +103,6 @@ public class MapaDelSitioIntegracionPruebas : IDisposable
     public async Task Respeta_el_limite_pedido()
     {
         await UnoAsync("x"); await UnoAsync("y"); await UnoAsync("z");
-        Assert.Equal(2, (await _repo.VisiblesAsync(null, _reloj.Ahora, 2)).Count);
+        Assert.Equal(2, (await _repo.VisiblesAsync(null, 2)).Count);
     }
 }

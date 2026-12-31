@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Zass.Dominio.Comun;
+using Zass.Dominio.Suscripciones;
 using Zass.Dominio.Credenciales;
 using Zass.Dominio.Identidad;
 
@@ -232,9 +233,16 @@ public partial class ApiPruebas
         Assert.Equal("Declarada por el usuario",
             JsonDocument.Parse(sinPagar).RootElement.GetProperty("credenciales").EnumerateArray().Single().GetProperty("etiqueta").GetString());
         using (var ctx = ContextoDePrueba.Crear())
-            Assert.Equal(1, await ctx.Suscripciones
-                .Where(s => ctx.PerfilesPrestador.Any(p => p.Id == s.PerfilPrestadorId && p.Slug == slug))
-                .ExecuteUpdateAsync(u => u.SetProperty(s => s.PlanId, (short)4)));
+        {
+            // Se publicó por la base, así que nunca tuvo suscripción: se le da una Profesional.
+            ctx.Suscripciones.Add(new Suscripcion
+            {
+                PerfilPrestadorId = (await ctx.PerfilesPrestador.SingleAsync(p => p.Slug == slug)).Id,
+                PlanId = 4, Estado = EstadoSuscripcion.Activa,
+                IniciaEn = DateTime.UtcNow.AddDays(-1), VigenteHasta = DateTime.UtcNow.AddDays(30),
+            });
+            await ctx.SaveChangesAsync();
+        }
 
         // El público: «Verificada», y NADA interno por los bytes.
         var texto = await (await visitante.GetAsync($"/api/prestadores/{slug}")).Content.ReadAsStringAsync();
